@@ -1,0 +1,60 @@
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.EntityFrameworkCore;
+using tms_backend.Auth;
+using tms_backend.Data;
+using tms_backend.Endpoints;
+using tms_backend.Extensions;
+using tms_backend.Grpc;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddOptionsWithValidateOnStart<JwtOptions>()
+    .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
+    .ValidateDataAnnotations();
+builder.Services.Configure<SeedOptions>(builder.Configuration.GetSection(SeedOptions.SectionName));
+builder.Services.Configure<GrpcClientOptions>(builder.Configuration.GetSection(GrpcClientOptions.SectionName));
+
+builder.Services.AddDatabase(builder.Configuration);
+builder.Services.AddIdentityAndAuthentication(builder.Configuration);
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ITokenService, TokenService>();
+builder.Services.AddSingleton<GrpcChannelFactory>();
+builder.Services.AddProblemDetails();
+
+// Serialize/deserialize enums as strings (e.g. {"status":"Visible"}) in API payloads.
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+// The app runs behind nginx which terminates TLS; trust its forwarded headers so the app
+// sees the real client IP and scheme. Clearing the proxy lists trusts any forwarder - only
+// safe as long as nginx is the single entrypoint to the app.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
+var app = builder.Build();
+
+app.UseForwardedHeaders();
+app.UseExceptionHandler();
+app.UseAuthentication();
+app.UseAuthorization();
+
+// The API has no registration endpoint, so apply migrations and seed the roles + bootstrap
+// admin (see the Seed configuration section) before accepting traffic.
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await dbContext.Database.MigrateAsync();
+    await DbSeeder.SeedAsync(scope.ServiceProvider);
+}
+
+app.MapAuthEndpoints();
+app.MapUserEndpoints();
+app.MapPackageEndpoints();
+
+app.Run();
