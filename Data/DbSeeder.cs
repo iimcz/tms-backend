@@ -26,13 +26,16 @@ public static class DbSeeder
         var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
         var options = services.GetRequiredService<IOptions<SeedOptions>>().Value;
 
-        if (!await roleManager.RoleExistsAsync(AppRoles.Administrator))
+        foreach (var roleName in AppRoles.All)
         {
-            await roleManager.CreateAsync(new ApplicationRole
+            if (!await roleManager.RoleExistsAsync(roleName))
             {
-                Name = AppRoles.Administrator,
-                CreatedAt = DateTimeOffset.UtcNow,
-            });
+                await roleManager.CreateAsync(new ApplicationRole
+                {
+                    Name = roleName,
+                    CreatedAt = DateTimeOffset.UtcNow,
+                });
+            }
         }
 
         if (string.IsNullOrWhiteSpace(options.AdminUserName) ||

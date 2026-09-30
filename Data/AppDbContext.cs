@@ -9,7 +9,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 {
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
-    public DbSet<PackagePublicationStatus> PackagePublicationStatuses => Set<PackagePublicationStatus>();
+    public DbSet<RemotePc> RemotePcs => Set<RemotePc>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -37,13 +37,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        builder.Entity<PackagePublicationStatus>(b =>
+        builder.Entity<RemotePc>(b =>
         {
-            b.HasKey(p => p.Id);
-            b.HasIndex(p => p.PackageId).IsUnique();
-
-            // Native PostgreSQL enum column (created via MapEnum in UseNpgsql).
-            b.Property(p => p.Status).HasColumnType("publication_status");
+            // DeviceId is normalized (trimmed, lower-invariant) on write, so a plain unique
+            // index gives case-insensitive uniqueness without a citext dependency.
+            b.Property(p => p.DeviceId).HasMaxLength(200);
+            b.HasIndex(p => p.DeviceId).IsUnique();
         });
     }
 }

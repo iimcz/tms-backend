@@ -13,14 +13,12 @@ namespace tms_backend.Extensions;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the database context on PostgreSQL, including the native
-    /// <c>publication_status</c> enum for <see cref="PublicationStatus"/>.
+    /// Registers the database context on PostgreSQL.
     /// </summary>
     public static IServiceCollection AddDatabase(this IServiceCollection services, IConfiguration configuration)
     {
         return services.AddDbContext<AppDbContext>(options => options.UseNpgsql(
-            configuration.GetConnectionString("Database"),
-            npgsql => npgsql.MapEnum<PublicationStatus>("publication_status")));
+            configuration.GetConnectionString("Database")));
     }
 
     /// <summary>

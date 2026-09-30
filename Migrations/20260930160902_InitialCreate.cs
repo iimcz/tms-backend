@@ -1,7 +1,7 @@
 ﻿using System;
+using System.Net;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
-using tms_backend.Data.Entities;
 
 #nullable disable
 
@@ -13,9 +13,6 @@ namespace tms_backend.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AlterDatabase()
-                .Annotation("Npgsql:Enum:publication_status", "hidden,visible");
-
             migrationBuilder.CreateTable(
                 name: "AspNetRoles",
                 columns: table => new
@@ -57,17 +54,17 @@ namespace tms_backend.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "PackagePublicationStatuses",
+                name: "RemotePcs",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    PackageId = table.Column<string>(type: "text", nullable: false),
-                    Status = table.Column<PublicationStatus>(type: "publication_status", nullable: false),
-                    UpdatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                    DeviceId = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    RegisteredIp = table.Column<IPAddress>(type: "inet", nullable: false),
+                    RegisteredAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_PackagePublicationStatuses", x => x.Id);
+                    table.PrimaryKey("PK_RemotePcs", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -236,12 +233,6 @@ namespace tms_backend.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_PackagePublicationStatuses_PackageId",
-                table: "PackagePublicationStatuses",
-                column: "PackageId",
-                unique: true);
-
-            migrationBuilder.CreateIndex(
                 name: "IX_RefreshTokens_TokenHash",
                 table: "RefreshTokens",
                 column: "TokenHash",
@@ -251,6 +242,12 @@ namespace tms_backend.Migrations
                 name: "IX_RefreshTokens_UserId",
                 table: "RefreshTokens",
                 column: "UserId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_RemotePcs_DeviceId",
+                table: "RemotePcs",
+                column: "DeviceId",
+                unique: true);
         }
 
         /// <inheritdoc />
@@ -272,10 +269,10 @@ namespace tms_backend.Migrations
                 name: "AspNetUserTokens");
 
             migrationBuilder.DropTable(
-                name: "PackagePublicationStatuses");
+                name: "RefreshTokens");
 
             migrationBuilder.DropTable(
-                name: "RefreshTokens");
+                name: "RemotePcs");
 
             migrationBuilder.DropTable(
                 name: "AspNetRoles");

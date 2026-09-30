@@ -1,13 +1,16 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace tms_backend.Grpc;
 
-/// <summary>
-/// Configuration (bound from the <c>Grpc</c> section) describing the gRPC endpoints this
-/// service can call.
-/// </summary>
 public sealed class GrpcClientOptions
 {
     public const string SectionName = "Grpc";
 
-    /// <summary>Logical node name -> gRPC address, e.g. "pc-01" -> "https://pc-01:5001".</summary>
-    public Dictionary<string, string> Nodes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>
+    /// Port every TMS agent listens on for gRPC. Dial addresses come from PC registrations
+    /// (source IP), so only the shared port is configurable. Plain HTTP for now - revisit the
+    /// scheme together with the agent's TLS story once the gRPC contract is implemented.
+    /// </summary>
+    [Range(1, 65535)]
+    public int AgentPort { get; set; } = 6001;
 }

@@ -60,6 +60,11 @@ public static class UserEndpoints
         }
 
         var roles = NormalizeRoles(request.Roles);
+        if (roles.Count == 0)
+        {
+            return Results.BadRequest(new { message = "At least one role is required." });
+        }
+
         foreach (var roleName in roles)
         {
             if (!await roleManager.RoleExistsAsync(roleName))
@@ -81,13 +86,10 @@ public static class UserEndpoints
             return IdentityFailure(result);
         }
 
-        if (roles.Count > 0)
+        var addToRoles = await userManager.AddToRolesAsync(user, roles);
+        if (!addToRoles.Succeeded)
         {
-            var addToRoles = await userManager.AddToRolesAsync(user, roles);
-            if (!addToRoles.Succeeded)
-            {
-                return IdentityFailure(addToRoles);
-            }
+            return IdentityFailure(addToRoles);
         }
 
         var dto = await ToDtoAsync(userManager, user);
@@ -208,6 +210,11 @@ public static class UserEndpoints
         }
 
         var desiredRoles = NormalizeRoles(request.Roles);
+        if (desiredRoles.Count == 0)
+        {
+            return Results.BadRequest(new { message = "At least one role is required." });
+        }
+
         foreach (var roleName in desiredRoles)
         {
             if (!await roleManager.RoleExistsAsync(roleName))

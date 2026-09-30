@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using tms_backend.Auth;
+using tms_backend.Catalogue;
 using tms_backend.Data;
 using tms_backend.Endpoints;
 using tms_backend.Extensions;
@@ -13,7 +14,12 @@ builder.Services.AddOptionsWithValidateOnStart<JwtOptions>()
     .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
     .ValidateDataAnnotations();
 builder.Services.Configure<SeedOptions>(builder.Configuration.GetSection(SeedOptions.SectionName));
-builder.Services.Configure<GrpcClientOptions>(builder.Configuration.GetSection(GrpcClientOptions.SectionName));
+builder.Services.AddOptionsWithValidateOnStart<GrpcClientOptions>()
+    .Bind(builder.Configuration.GetSection(GrpcClientOptions.SectionName))
+    .ValidateDataAnnotations();
+builder.Services.AddOptionsWithValidateOnStart<PcRegistrationOptions>()
+    .Bind(builder.Configuration.GetSection(PcRegistrationOptions.SectionName))
+    .ValidateDataAnnotations();
 
 builder.Services.AddDatabase(builder.Configuration);
 builder.Services.AddIdentityAndAuthentication(builder.Configuration);
@@ -21,6 +27,13 @@ builder.Services.AddIdentityAndAuthentication(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddSingleton<GrpcChannelFactory>();
+builder.Services.AddSingleton<TmsAgentClients>();
+
+// Catalogue + URL-seam placeholders until the remote store / URL production specs are known
+// (PLAN.md §5 and deferred items).
+builder.Services.AddSingleton<IGameCatalogue, PlaceholderGameCatalogue>();
+builder.Services.AddSingleton<IKioskCatalogue, PlaceholderKioskCatalogue>();
+builder.Services.AddSingleton<IPackageUrlProvider, PlaceholderPackageUrlProvider>();
 builder.Services.AddProblemDetails();
 
 // Serialize/deserialize enums as strings (e.g. {"status":"Visible"}) in API payloads.
@@ -55,6 +68,9 @@ await using (var scope = app.Services.CreateAsyncScope())
 
 app.MapAuthEndpoints();
 app.MapUserEndpoints();
-app.MapPackageEndpoints();
+app.MapPcEndpoints();
+app.MapCatalogueEndpoints();
+app.MapPcStateEndpoints();
+app.MapImportEndpoints();
 
 app.Run();
