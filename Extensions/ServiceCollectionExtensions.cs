@@ -1,4 +1,3 @@
-using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -25,8 +24,12 @@ public static class ServiceCollectionExtensions
     /// Registers Identity with Guid keys, JWT bearer authentication and a default-deny
     /// authorization setup: every endpoint requires authentication unless it is explicitly
     /// <c>[AllowAnonymous]</c>; admin-only endpoints additionally require the Administrator role.
+    /// Tokens are validated with the RSA public key (the private key stays on this machine).
     /// </summary>
-    public static IServiceCollection AddIdentityAndAuthentication(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddIdentityAndAuthentication(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        RsaKeyProvider keyProvider)
     {
         services
             .AddIdentityCore<ApplicationUser>(options =>
@@ -57,7 +60,9 @@ public static class ServiceCollectionExtensions
                     ValidateAudience = true,
                     ValidAudience = jwt.Audience,
                     ValidateIssuerSigningKey = true,
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Secret)),
+                    // The public key is sufficient for validation — RSA signatures verify
+                    // with either key, but using only the public key makes the intent clear.
+                    IssuerSigningKey = new RsaSecurityKey(keyProvider.PublicKey) { KeyId = jwt.KeyId },
                     ValidateLifetime = true,
                     ClockSkew = TimeSpan.FromSeconds(30),
                 };

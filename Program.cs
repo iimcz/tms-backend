@@ -22,7 +22,15 @@ builder.Services.AddOptionsWithValidateOnStart<PcRegistrationOptions>()
     .ValidateDataAnnotations();
 
 builder.Services.AddDatabase(builder.Configuration);
-builder.Services.AddIdentityAndAuthentication(builder.Configuration);
+
+// Load or generate the RSA key pair before wiring up auth — TokenService and the JWT
+// bearer validation both need it. The private key is persisted to Jwt:PrivateKeyPath.
+var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
+    ?? throw new InvalidOperationException($"Missing the '{JwtOptions.SectionName}' configuration section.");
+var keyProvider = new RsaKeyProvider(jwtOptions.PrivateKeyPath, jwtOptions.KeyId);
+builder.Services.AddSingleton(keyProvider);
+
+builder.Services.AddIdentityAndAuthentication(builder.Configuration, keyProvider);
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ITokenService, TokenService>();
@@ -66,6 +74,7 @@ await using (var scope = app.Services.CreateAsyncScope())
     await DbSeeder.SeedAsync(scope.ServiceProvider);
 }
 
+app.MapJwksEndpoints();
 app.MapAuthEndpoints();
 app.MapUserEndpoints();
 app.MapPcEndpoints();

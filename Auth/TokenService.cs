@@ -36,7 +36,8 @@ public interface ITokenService
 public sealed class TokenService(
     AppDbContext dbContext,
     UserManager<ApplicationUser> userManager,
-    IOptions<JwtOptions> jwtOptions) : ITokenService
+    IOptions<JwtOptions> jwtOptions,
+    RsaKeyProvider keyProvider) : ITokenService
 {
     private readonly JwtOptions _jwt = jwtOptions.Value;
 
@@ -114,9 +115,11 @@ public sealed class TokenService(
             claims.Add(new Claim(ClaimTypes.Role, role));
         }
 
+        // RS256 (RSA + SHA-256): the private key signs, remote stations verify with the
+        // public key fetched from the JWKS endpoint — no shared secret distribution.
         var credentials = new SigningCredentials(
-            new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwt.Secret)),
-            SecurityAlgorithms.HmacSha256);
+            new RsaSecurityKey(keyProvider.PrivateKey) { KeyId = _jwt.KeyId },
+            SecurityAlgorithms.RsaSha256);
 
         var token = new JwtSecurityToken(
             issuer: _jwt.Issuer,

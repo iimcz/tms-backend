@@ -12,6 +12,10 @@ external packaging system).
 - ASP.NET Identity with Guid keys + JWT bearer auth
 - gRPC client (`Grpc.Net.Client`, `Grpc.Net.ClientFactory`) — contract in `Protos/tms_agent.proto`,
   generated stubs land in `tms_backend.Grpc` (snake_case RPC names stay snake_case in C#)
+- JWT signing: **RSA (RS256)** — the private key is generated on first startup and stored
+  in `Jwt:PrivateKeyPath` (PEM, owner-only on Unix). The public key is exposed at
+  `/.well-known/jwks.json` so remote stations (emulation-station) can verify tokens
+  without holding any secret. Key rotation: change `Jwt:KeyId` + `Jwt:PrivateKeyPath`.
 
 ## Commands
 
@@ -26,12 +30,14 @@ A reachable Postgres is required for running (connection string in `ConnectionSt
 ## Layout
 
 - `Program.cs` — composition root; DI extensions live in `Extensions/ServiceCollectionExtensions.cs`
-- `Auth/` — JWT options, token service (refresh rotation + reuse detection), role/policy constants
+- `Auth/` — JWT options, token service (refresh rotation + reuse detection), RSA key
+  provider (load/generate), role/policy constants
 - `Data/` — `AppDbContext`, `DbSeeder`, entities in `Data/Entities/`
 - `Endpoints/` — minimal API groups (`/api/auth`, `/api/users`, `/api/pcs`, plus the
   orchestration groups: catalogue in `CatalogueEndpoints.cs`, per-PC state in
   `PcStateEndpoints.cs`, import/delete/copy fan-outs in `ImportEndpoints.cs`; shared lookups
-  in `OrchestrationHelpers.cs`)
+  in `OrchestrationHelpers.cs`; JWKS public-key endpoint in `JwksEndpoints.cs`
+  (`/.well-known/jwks.json`, anonymous)
 - `Grpc/` — channel factory dialing registered remote PCs (source IP + `Grpc:AgentPort`)
 - `Catalogue/` — game/kiosk catalogue interfaces, URL-provider seam + placeholder
   implementations (store/URL-production specs pending)

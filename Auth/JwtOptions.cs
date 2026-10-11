@@ -12,10 +12,20 @@ public sealed class JwtOptions
     [Required]
     public string Audience { get; set; } = string.Empty;
 
-    /// <summary>Move to user-secrets or environment variables outside development.</summary>
+    /// <summary>
+    /// Path to the RSA private key file (PEM format). If the file does not exist, a new
+    /// 2048-bit key pair is generated on startup and written here. The private key never
+    /// leaves this machine — remote stations fetch only the public key via the JWKS endpoint.
+    /// </summary>
     [Required]
-    [MinLength(32)]
-    public string Secret { get; set; } = string.Empty;
+    public string PrivateKeyPath { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Key ID included in the JWT header (<c>kid</c>) and the JWKS. Change this when rotating
+    /// keys so verifiers can distinguish old and new keys during a transition period.
+    /// </summary>
+    [Required]
+    public string KeyId { get; set; } = string.Empty;
 
     [Range(1, int.MaxValue)]
     public int AccessTokenLifetimeMinutes { get; set; } = 15;
