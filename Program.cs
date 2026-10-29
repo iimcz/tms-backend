@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using tms_backend.Auth;
-using tms_backend.Catalogue;
+using tms_backend.Catalogue.CollectiveAccess;
 using tms_backend.Data;
 using tms_backend.Endpoints;
 using tms_backend.Extensions;
@@ -37,12 +37,7 @@ builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddSingleton<GrpcChannelFactory>();
 builder.Services.AddSingleton<TmsAgentClients>();
 
-// Catalogue + URL-seam placeholders until the remote store / URL production specs are known
-// (PLAN.md §5 and deferred items).
-builder.Services.AddSingleton<IGameCatalogue, PlaceholderGameCatalogue>();
-builder.Services.AddSingleton<IKioskCatalogue, PlaceholderKioskCatalogue>();
-builder.Services.AddSingleton<IPackageUrlProvider, PlaceholderPackageUrlProvider>();
-builder.Services.AddProblemDetails();
+builder.UseCollectiveAccessServices();
 
 // Serialize/deserialize enums as strings (e.g. {"status":"Visible"}) in API payloads.
 builder.Services.ConfigureHttpJsonOptions(options =>
