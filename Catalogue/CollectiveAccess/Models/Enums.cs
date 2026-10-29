@@ -1,0 +1,36 @@
+namespace tms_backend.Catalogue.CollectiveAccess.Models;
+
+public static class BundleCodes
+{
+    public static readonly string ObjectLabel = "ca_objects.preferred_labels";
+    public static readonly string ObjectId = "ca_objects.object_id";
+    public static readonly string ObjectDescription = "ca_objects.description";
+    public static readonly string ObjectDate = "ca_objects.date";
+    public static readonly string ObjectInternalNote = "ca_objects.internal_notes";
+    public static readonly string ObjectFilledOutBy = "ca_objects.filled_out_by";
+    public static readonly string ObjectPhysicalObjectType = "ca_objects.physical_object_type";
+    public static readonly string ObjectCountryOfOrigin = "ca_objects.country_of_origin";
+    public static readonly string ObjectEAN = "ca_objects.ean";
+    public static readonly string ObjectISBN = "ca_objects.isbn";
+    public static readonly string ObjectCondition = "ca_objects.condition";
+    public static readonly string ObjectLocation = "ca_objects.location";
+    public static readonly string ObjectSize = "ca_objects.size";
+    public static readonly string ObjectOwner = "ca_objects.owner";
+    public static readonly string ObjectDigitalObjectType = "ca_objects.digital_object_type";
+    public static readonly string ObjectFormat = "ca_objects.format";
+    public static readonly string ObjectVersion = "ca_objects.version_do";
+    public static readonly string ObjectMediaInfoReport = "ca_objects.quality";
+    public static readonly string ObjectFileName = "ca_objects.file_name";
+    public static readonly string ObjectFileSize = "ca_objects.file_size";
+    public static readonly string ObjectRepoObjectId = "ca_objects.fedora_url";
+}
+
+public static class Tables
+{
+    public static readonly string Objects = "ca_objects";
+}
+
+public static class Types
+{
+    public static readonly string GamePackage = "game_package";
+}
