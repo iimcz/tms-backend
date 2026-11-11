@@ -344,6 +344,11 @@ public static class ImportEndpoints
         return Results.Ok(results);
     }
 
+    // Shared across all BuildGameJson calls; JsonSerializerOptions is thread-safe once in use.
+    private static readonly JsonSerializerOptions GameJsonSerializerOptions = new() {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+
     /// <summary>
     /// The wire format for game_json is the serialized GamePackage with the chosen roles baked in
     /// ("allowedRoles"). The catalogue record is expected to grow, and building via JsonNode keeps
@@ -351,7 +356,7 @@ public static class ImportEndpoints
     /// </summary>
     private static string BuildGameJson(GamePackage game, IReadOnlyList<string> roles)
     {
-        var node = JsonSerializer.SerializeToNode(game) as JsonObject ?? [];
+        var node = JsonSerializer.SerializeToNode(game, GameJsonSerializerOptions) as JsonObject ?? [];
         node["allowedRoles"] = new JsonArray(roles.Select(role => (JsonNode?)role).ToArray());
         return node.ToJsonString();
     }
