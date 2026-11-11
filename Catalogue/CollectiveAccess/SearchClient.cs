@@ -38,13 +38,13 @@ public sealed class SearchClient : BaseCollectiveAccessClient
             {
                 Search = searchTerm ?? "*",
                 Table = Tables.Objects,
-                Types = new() { Types.GamePackage },
-                Bundles = new() { BundleCodes.ObjectLabel, BundleCodes.ObjectId, BundleCodes.ObjectDescription }
+                Types = [Types.DigitalObject],
+                Bundles = [BundleCodes.ObjectLabel, BundleCodes.ObjectId, BundleCodes.ObjectDescription, BundleCodes.ObjectDigitalObjectType]
             }
         };
 
         var result = await PostAuthenticatedAsync<SearchVars, SearchRoot<Models.GamePackage>>(ENDPOINT, request, cancellationToken);
-        return result.Data.Search.Result;
+        return [..result.Data.Search.Result.Where(r => r.Bundles.GetOptionalBundleValue(BundleCodes.ObjectDigitalObjectType) == "playable_object")];
     }
 
     public class SearchVars : GraphQLAuthVars

@@ -32,5 +32,5 @@ public static class Tables
 
 public static class Types
 {
-    public static readonly string GamePackage = "game_package";
+    public static readonly string DigitalObject = "digital_object";
 }

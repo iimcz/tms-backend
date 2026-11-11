@@ -1,8 +1,10 @@
 using System.Globalization;
-using Minio.AspNetCore;
-using IMinioClient = Minio.IMinioClient;
 using tms_backend.Catalogue.CollectiveAccess.Models;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Minio;
+using IMinioClientFactory = Minio.AspNetCore.IMinioClientFactory;
+using MinioClientFactory = Minio.AspNetCore.MinioClientFactory;
+using MinioOptions = Minio.AspNetCore.MinioOptions;
 
 namespace tms_backend.Catalogue.CollectiveAccess;
 
@@ -120,6 +122,9 @@ public static class WebApplicationBuilderExtensions
             options.SecretKey = storageOptions.S3SecretKey;
             options.Endpoint = storageOptions.S3BaseUrl;
             options.Region = storageOptions.Region;
+            options.ConfigureClient(client => {
+               client.WithSSL();
+            });
         });
 
         // Catalogue implementations using CollectiveAccess

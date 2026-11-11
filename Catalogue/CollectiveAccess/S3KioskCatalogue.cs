@@ -24,6 +24,13 @@ class S3KioskCatalogue : IKioskCatalogue
         .WithPrefix($"{_storageOptions.Value.KioskFolder}/{search ?? ""}");
         var objects = await _minioClient.ListObjectsAsync(args, cancellationToken).ToList().ToTask();
 
-        return [.. objects.Select(o => new Kiosk(o.Key[o.Key.LastIndexOf('/')..]))];
+        return [.. objects.Select(o => new Kiosk(StripKioskFilename(o.Key)))];
+    }
+
+    private static string StripKioskFilename(string filename)
+    {
+        var suffixIndex = filename.LastIndexOf(".qcow2");
+        var prefixIndex = filename.LastIndexOf('/');
+        return filename[(prefixIndex+1)..suffixIndex];
     }
 }

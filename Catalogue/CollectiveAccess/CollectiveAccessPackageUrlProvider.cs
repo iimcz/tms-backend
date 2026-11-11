@@ -28,7 +28,7 @@ public sealed class CollectiveAccessPackageUrlProvider : IPackageUrlProvider
 
     public async Task<string> GetKioskUrlAsync(Kiosk kiosk, CancellationToken cancellationToken = default)
     {
-        var objectId = $"{_options.Value.KioskFolder}/{kiosk.Id}";
+        var objectId = $"{_options.Value.KioskFolder}/{kiosk.Id}.qcow2";
         var statArgs = new StatObjectArgs()
             .WithBucket(_options.Value.DigitalObjectBucket)
             .WithObject(objectId);
