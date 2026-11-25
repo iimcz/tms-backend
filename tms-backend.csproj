@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <Protobuf Include="Protos\tms_agent.proto" GrpcServices="Client" />
+    <None Update="MCPTools\RAG\rag.py" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
@@ -26,6 +27,7 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <PackageReference Include="Minio.AspNetCore" Version="6.0.1" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.2.0" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
   </ItemGroup>
 

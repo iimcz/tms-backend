@@ -1,158 +1,117 @@
-import sys
 import hashlib
+import json
+import os
+import sys
+from contextlib import redirect_stdout
 from pathlib import Path
 
-sys.stdout.reconfigure(encoding="utf-8")
-
 from haystack import Document, Pipeline
-from haystack.components.builders.prompt_builder import PromptBuilder
+from haystack.document_stores.types import DuplicatePolicy
+from haystack_integrations.components.embedders.ollama import OllamaDocumentEmbedder, OllamaTextEmbedder
 from haystack_integrations.components.retrievers.chroma import ChromaEmbeddingRetriever
 from haystack_integrations.document_stores.chroma import ChromaDocumentStore
-from haystack_integrations.components.embedders.ollama import OllamaDocumentEmbedder, OllamaTextEmbedder
-from haystack_integrations.components.generators.ollama import OllamaChatGenerator
-from haystack.tools import Tool
 
-OLLAMA_URL = "http://localhost:11434"
-MODEL = "qwen3:4b"
-EMBEDDING_MODEL = "nomic-embed-text"
-DOCS_DIR = Path("docs")
+OLLAMA_URL = os.environ.get("TMS_OLLAMA_URL", "http://192.168.22.54:11434/").rstrip("/")
+EMBEDDING_MODEL = os.environ.get("TMS_EMBEDDING_MODEL", "nomic-embed-text")
+CHROMA_DIR = os.environ.get("TMS_CHROMA_DIR", "chroma_db")
+PASSAGE_SIZE = 1200
+PASSAGE_OVERLAP = 200
 
-agent_prompt = """
-You are an assistant that answers questions in Czech using the `rag_tool` tool.
 
-Rules:
-1. Always call `rag_tool` first to retrieve relevant data before answering.
-2. Answer only from the data returned by `rag_tool`. Do not use outside knowledge.
-3. If the retrieved data does not contain enough information to answer, tell the user and ask for permission to use your own knowledge. Do not answer until permission is granted.
-4. When retrieving relevant data, use the context documents provided in the query.
-5. If the user names specific documents, pass their filenames in the `documents` parameter of `rag_tool` to search only in those. Otherwise leave `documents` empty.
-6. Use the `list_documents` tool when the user asks which documents are available, or when you need to find out which document to search in before calling `rag_tool`.
-"""
+def index_document(document_store, embedder, job):
+    content = Path(job["path"]).read_text(encoding="utf-8-sig")
+    content_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
+    document_id = job["documentId"]
+    passages = []
+    for start in range(0, len(content), PASSAGE_SIZE - PASSAGE_OVERLAP):
+        passage = content[start : start + PASSAGE_SIZE]
+        if passage.strip():
+            passages.append(
+                Document(
+                    id=f"{document_id}:{start}",
+                    content=passage,
+                    meta={
+                        "documentId": document_id,
+                        "origin": job["origin"],
+                        "hash": content_hash,
+                        "start": start,
+                    },
+                )
+            )
+        if start + PASSAGE_SIZE >= len(content):
+            break
+    for offset in range(0, len(passages), 32):
+        embedded = embedder.run(passages[offset : offset + 32])["documents"]
+        document_store.write_documents(embedded, policy=DuplicatePolicy.OVERWRITE)
+    return len(passages)
 
-rag_prompt = """
-Answer the question using only the provided context.
-Ignore your own knowledge.
-If the answer is not in the context, say so.
-Don't make up information.
-Include additional context from the documents if it would help answer the question better.
 
-Context:
-{% for document in documents %}
-    {{ document.content }}
-{% endfor %}
-
-Question: {{ query }}?
-"""
-
-parameters = {
-    "type": "object",
-    "properties": {
-        "query": {
-            "type": "string",
-            "description": "Dotaz použitý k vyhledávání. Dotaz najdeš ve zprávě od uživatele. Měla by to být otázka",
-        },
-        "documents": {
-            "type": "array",
-            "items": {"type": "string"},
-            "description": (
-                "Volitelný seznam indexovaných dokumentů, ve kterých má nástroj vyhledávat. "
-                "Uveď názvy souborů. Pokud seznam neuvedeš, "
-                "prohledají se všechny dokumenty."
-            ),
-        },
-    },
-    "required": ["query"],
-}
-
-document_store = ChromaDocumentStore(persist_path="chroma_db", collection_name="docs")
-
-def index_new_documents():
-    indexed = {
-        doc.meta.get("source"): doc
-        for doc in document_store.filter_documents()
+def eligible_filter(document_ids):
+    return {
+        "operator": "AND",
+        "conditions": [
+            {"field": "meta.documentId", "operator": "in", "value": document_ids},
+            {"field": "meta.origin", "operator": "in", "value": ["archive", "user_upload"]},
+        ],
     }
 
-    to_delete = []
-    new_documents = []
-    for path in sorted(DOCS_DIR.glob("*.txt")) + sorted(DOCS_DIR.glob("*.md")):
-        content = path.read_text(encoding="utf-8")
-        content_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
-        source = path.as_posix()
 
-        existing = indexed.get(source)
-        if existing is not None and existing.meta.get("hash") == content_hash:
-            continue
-        if existing is not None:
-            to_delete.append(existing.id)
-
-        new_documents.append(
-            Document(content=content, meta={"source": source, "hash": content_hash})
-        )
-
-    if to_delete:
-        document_store.delete_documents(document_ids=to_delete)
-    if new_documents:
-        document_embedder = OllamaDocumentEmbedder(model=EMBEDDING_MODEL, url=OLLAMA_URL)
-        documents_with_embeddings = document_embedder.run(new_documents)["documents"]
-        document_store.write_documents(documents_with_embeddings)
-
-    return len(new_documents)
-
-pipe = Pipeline()
-
-pipe.add_component("text_embedder", OllamaTextEmbedder(model=EMBEDDING_MODEL, url=OLLAMA_URL))
-pipe.add_component("retriever", ChromaEmbeddingRetriever(document_store=document_store))
-pipe.add_component("prompt_builder", PromptBuilder(template=rag_prompt))
-pipe.add_component("llm", OllamaChatGenerator(model=MODEL, url=OLLAMA_URL, think=False))
-pipe.connect("text_embedder.embedding", "retriever.query_embedding")
-pipe.connect("retriever", "prompt_builder.documents")
-pipe.connect("prompt_builder", "llm")
-
-def available_documents() -> list[str]:
-    return sorted(
-        doc.meta["source"]
-        for doc in document_store.filter_documents()
-        if doc.meta.get("source")
+def search_documents(document_store, job, filters):
+    pipe = Pipeline()
+    pipe.add_component("text_embedder", OllamaTextEmbedder(model=EMBEDDING_MODEL, url=OLLAMA_URL))
+    pipe.add_component("retriever", ChromaEmbeddingRetriever(document_store=document_store))
+    pipe.connect("text_embedder.embedding", "retriever.query_embedding")
+    response = pipe.run(
+        {
+            "text_embedder": {"text": job["query"]},
+            "retriever": {"filters": filters, "top_k": 5},
+        }
     )
+    return response["retriever"]["documents"]
 
 
-def list_documents() -> dict[str, list[str]]:
-    index_new_documents()
-    return {"documents": available_documents()}
+def read_document(document_store, filters, location):
+    if location is not None:
+        filters["conditions"].append({"field": "meta.start", "operator": "==", "value": location})
+    documents = document_store.filter_documents(filters=filters)
+    return sorted(documents, key=lambda doc: doc.meta["start"])[:3]
 
 
-def rag(query: str, documents: list[str] | None = None):
-    index_new_documents()
+def run(job):
+    document_store = ChromaDocumentStore(persist_path=CHROMA_DIR, collection_name="docs")
+    operation = job["operation"]
+    if operation in ("index", "rebuild"):
+        embedder = OllamaDocumentEmbedder(model=EMBEDDING_MODEL, url=OLLAMA_URL, progress_bar=False)
+        if operation == "index":
+            count = index_document(document_store, embedder, job["document"])
+        else:
+            count = sum(index_document(document_store, embedder, document) > 0 for document in job["documents"])
+        return {"indexed": count, "passages": []}
 
-    filters = None
-    if documents:
-        indexed_sources = available_documents()
-        selected = [
-            source
-            for source in indexed_sources
-            if any(
-                Path(name.replace("\\", "/")).name == Path(source).name or name == source
-                for name in documents
-            )
+    filters = eligible_filter(job["documentIds"])
+    if operation == "search":
+        documents = search_documents(document_store, job, filters)
+    elif operation == "read":
+        documents = read_document(document_store, filters, job.get("location"))
+    else:
+        raise ValueError("Unknown RAG operation")
+
+    return {
+        "passages": [
+            {
+                "documentId": document.meta["documentId"],
+                "origin": document.meta["origin"],
+                "start": document.meta["start"],
+                "text": document.content,
+            }
+            for document in documents
         ]
-        filters = {"field": "meta.source", "operator": "in", "value": selected or ["__neexistuje__"]}
+    }
 
-    inputs = {"prompt_builder": {"query": query}, "text_embedder": {"text": query}}
-    if filters is not None:
-        inputs["retriever"] = {"filters": filters}
-    response = pipe.run(inputs)
-    return {"reply": response["llm"]["replies"][0].text}
 
-list_documents_tool = Tool(
-    name="list_documents",
-    description="Vrátí seznam indexovaných dokumentů, ve kterých můžeš hledat pomocí rag_tool.",
-    parameters={"type": "object", "properties": {}},
-    function=list_documents,
-)
-
-rag_tool = Tool(
-    name="rag_tool",
-    description="Získej informace z textu",
-    parameters=parameters,
-    function=rag,
-)
+if __name__ == "__main__":
+    sys.stdin.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")
+    with redirect_stdout(sys.stderr):
+        result = run(json.load(sys.stdin))
+    print(json.dumps(result, ensure_ascii=False))

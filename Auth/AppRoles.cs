@@ -16,4 +16,5 @@ public static class AppRoles
 public static class AppPolicies
 {
     public const string Administrator = "AdministratorOnly";
+    public const string ChatUser = "ChatUser";
 }

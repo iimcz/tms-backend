@@ -353,6 +353,9 @@ paket-files/
 # Python Tools for Visual Studio (PTVS)
 **/__pycache__/
 *.pyc
+/.venv/
+/chat-data/
+/keys/jwt-private*.pem
 
 # Cake - Uncomment if you are using it
 #tools/**

@@ -67,6 +67,42 @@ All settings live in `appsettings.json` and can be overridden with environment v
 | `Grpc:AgentPort` | | `6001` | Port remote stations listen on for gRPC |
 | `PcRegistration:Secret` | | (dev placeholder) | Shared secret for PC registration |
 
+## Assistant and MCP
+
+The Assistant uses Ollama for chat completions and document embeddings. Set `Chat__OllamaUrl`
+to the server root (default `http://192.168.22.54:11434/`). The bundled defaults use `qwen3.8:latest`
+for chat and `nomic-embed-text` for embeddings. Set `Chat__Model`, `Chat__EmbeddingModel`, and
+`Chat__ContextWindow` to match the deployment. Set `Chat__ApiKey` for chat providers that require
+a bearer credential and `Chat__SupportsImages` if the configured chat model accepts image inputs.
+[Ollama OpenAI compatibility](https://docs.ollama.com/api/openai-compatibility)
+
+The worker uses an isolated Python environment. On the deployment host, from the backend directory:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r MCPTools/RAG/requirements.txt
+```
+
+The backend selects `.venv/bin/python` on Linux or `.venv\Scripts\python.exe` on Windows.
+Use `Chat__PythonExecutable` to point at a different isolated interpreter. Keep
+`Chat__DataDirectory` on persistent storage for originals and Chroma indexes. This deployment
+uses one backend instance per data directory. Document intake currently supports UTF-8 TXT and
+Markdown, with a default limit of 2 MiB per file. Archive fetching and web search are deferred.
+
+Set `Chat__PublicUiUrl` to the public TMS UI root so tool results can link to the original.
+Serve `/mcp` over HTTPS and forward the public scheme to the backend. For chat event streams,
+keep proxy buffering disabled and set the proxy read timeout above the 15-second keep-alive interval.
+
+In **Account**, create a personal token scoped to `documents:read`. Set the secret as
+`TMS_MCP_TOKEN` in Codex's environment and register the endpoint:
+
+```sh
+codex mcp add tms --url https://<tms-host>/mcp --bearer-token-env-var TMS_MCP_TOKEN
+```
+
+MCP search includes archive-origin documents by default. While archive ingestion is deferred,
+ask Codex to search shared uploads or specify a particular upload to retrieve uploaded documents.
+
 ## RSA key management
 
 JWTs are signed with **RSA (RS256)** — asymmetric signing. The private key never leaves this

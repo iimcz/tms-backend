@@ -1,0 +1,7 @@
+KOMETA – KONTROLA PŘED PŘEDVEDENÍM
+
+Syntetický český dokument pro test vyhledávání. Evidenční číslo stanice je TMS-FIXTURE-KOMETA-42.
+
+Před předvedením nechte stanici Kometa zahřívat přesně 17 minut. Po zahřátí spusťte kalibraci pomocí profilu MODRÁ LÍPA. Záložní ovladač je uložen ve skříňce 08 a má inventární štítek KOMETA-OVL-3.
+
+Pokud test obrazu selže, zapište čas do provozního deníku a ponechte stanici v servisním režimu. Kontrola je úspěšná, když se v pravém dolním rohu obrazovky objeví zelený čtverec.

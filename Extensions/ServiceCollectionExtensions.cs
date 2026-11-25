@@ -71,6 +71,10 @@ public static class ServiceCollectionExtensions
         services.AddAuthorization(options =>
         {
             options.AddPolicy(AppPolicies.Administrator, policy => policy.RequireRole(AppRoles.Administrator));
+            options.AddPolicy(AppPolicies.ChatUser, policy => policy
+                .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
+                .RequireAuthenticatedUser()
+                .RequireRole(AppRoles.Administrator, AppRoles.Researcher));
             options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
         });
 

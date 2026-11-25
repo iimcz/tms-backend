@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using tms_backend.Auth;
 using tms_backend.Catalogue.CollectiveAccess;
+using tms_backend.Chat;
 using tms_backend.Data;
 using tms_backend.Endpoints;
 using tms_backend.Extensions;
@@ -31,6 +32,8 @@ var keyProvider = new RsaKeyProvider(jwtOptions.PrivateKeyPath, jwtOptions.KeyId
 builder.Services.AddSingleton(keyProvider);
 
 builder.Services.AddIdentityAndAuthentication(builder.Configuration, keyProvider);
+builder.Services.AddTmsChat(builder.Configuration);
+builder.Services.AddTmsMcp();
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ITokenService, TokenService>();
@@ -76,5 +79,9 @@ app.MapPcEndpoints();
 app.MapCatalogueEndpoints();
 app.MapPcStateEndpoints();
 app.MapImportEndpoints();
+app.MapChat();
+app.MapUploadAdmin();
+app.MapMcpTokens();
+app.MapTmsMcp();
 
 app.Run();
