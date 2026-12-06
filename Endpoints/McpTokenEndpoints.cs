@@ -40,7 +40,7 @@ public static class McpTokenEndpoints
         var now = DateTimeOffset.UtcNow;
         var name = request.Name?.Trim();
         if (string.IsNullOrEmpty(name) || name.Length > 100 || request.Scopes is not { Length: > 0 and <= 2 }
-            || request.Scopes.Any(s => s is not (DocumentTools.DocumentScope or DocumentTools.ArchiveScope))
+            || request.Scopes.Any(s => s is not (DocumentTools.DocumentScope or CollectiveAccessTools.Scope))
             || request.ExpiresAt <= now)
             return Results.BadRequest(new { code = "invalid_token", message = "Supply a name, allowed scopes, and a future expiry." });
 

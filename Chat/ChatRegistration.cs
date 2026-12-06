@@ -17,6 +17,8 @@ internal static class ChatRegistration
         services.AddSingleton<ChatDocuments>();
         services.AddSingleton<RagWorker>();
         services.AddSingleton<DocumentTools>();
+        services.AddSingleton<CollectiveAccessTools>();
+        services.AddSingleton<ToolRegistry>();
         services.AddHostedService<ChatTurnService>();
         services.AddHostedService<DocumentIndexingService>();
         return services;

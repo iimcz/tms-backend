@@ -6,8 +6,6 @@ using tms_backend.Data.Entities;
 
 namespace tms_backend.Chat;
 
-internal sealed record ToolDefinition(string Name, string Description, JsonElement InputSchema, string Scope);
-internal sealed record ToolCaller(Guid UserId, Guid? ConversationId, IReadOnlyCollection<string> Scopes);
 internal sealed record DocumentHit(Guid DocumentId, string Title, string Origin, int Location, string Snippet,
     string Url);
 internal sealed record DocumentReference(Guid DocumentId, string Title, string Origin, string Status, string? Error);
@@ -17,7 +15,6 @@ internal sealed record ToolReply(string Message, DocumentHit[] Passages, Documen
 internal sealed class DocumentTools(RagWorker rag, IServiceScopeFactory scopes, IOptions<ChatOptions> options)
 {
     public const string DocumentScope = "documents:read";
-    public const string ArchiveScope = "archive:read";
     public const string ScopeGuidance = """
         Search the archive by default. You may also use uploads from the current TMS chat.
         Set includeUserUploads only when the user explicitly asks for a particular upload outside this chat

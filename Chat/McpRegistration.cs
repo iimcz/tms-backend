@@ -25,7 +25,7 @@ internal static class McpRegistration
             .WithHttpTransport(options => options.SessionMode = HttpServerSessionMode.Stateless)
             .WithListToolsHandler((request, _) =>
             {
-                var registry = request.Services!.GetRequiredService<DocumentTools>();
+                var registry = request.Services!.GetRequiredService<ToolRegistry>();
                 return ValueTask.FromResult(new ListToolsResult
                 {
                     Tools = registry.List(Caller(request.User!)).Select(tool => new Tool
@@ -39,23 +39,31 @@ internal static class McpRegistration
             })
             .WithCallToolHandler(async (request, token) =>
             {
-                var registry = request.Services!.GetRequiredService<DocumentTools>();
+                var registry = request.Services!.GetRequiredService<ToolRegistry>();
                 var arguments = JsonSerializer.SerializeToElement(request.Params!.Arguments, Json);
-                ToolReply reply;
+                ToolResult reply;
                 try
                 {
                     reply = await registry.CallAsync(Caller(request.User!), request.Params.Name, arguments, token);
                 }
                 catch (Exception e) when (!token.IsCancellationRequested)
                 {
-                    request.Services!.GetRequiredService<ILoggerFactory>().CreateLogger("TmsMcp")
-                        .LogWarning(e, "MCP document tool failed");
-                    reply = new("Document retrieval failed.", [], IsError: true);
+                    var logger = request.Services!.GetRequiredService<ILoggerFactory>().CreateLogger("TmsMcp");
+                    if (request.Params.Name is CollectiveAccessTools.GetSchema or CollectiveAccessTools.Query)
+                    {
+                        logger.LogWarning("MCP CollectiveAccess tool failed with {ErrorType}", e.GetType().Name);
+                        reply = ToolResult.Error("The CollectiveAccess tool request failed.");
+                    }
+                    else
+                    {
+                        logger.LogWarning(e, "MCP document tool failed");
+                        reply = new(Document: new("Document retrieval failed.", [], IsError: true));
+                    }
                 }
                 return new CallToolResult
                 {
                     IsError = reply.IsError,
-                    Content = [new TextContentBlock { Text = JsonSerializer.Serialize(reply, Json) }],
+                    Content = [new TextContentBlock { Text = reply.Text ?? JsonSerializer.Serialize(reply.Document, Json) }],
                 };
             });
         return services;

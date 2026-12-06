@@ -111,7 +111,11 @@ public static class WebApplicationBuilderExtensions
 
         // CollectiveAccess clients
         builder.Services.AddHttpClient();
+        builder.Services.AddHttpClient(CollectiveAccessGraphQLClient.ClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
+            .RedactLoggedHeaders(["Authorization"]);
         builder.Services.AddSingleton<CollectiveAccessAuth>();
+        builder.Services.AddSingleton<CollectiveAccessGraphQLClient>();
         builder.Services.AddSingleton<SearchClient>();
         builder.Services.AddSingleton<ItemClient>();
 

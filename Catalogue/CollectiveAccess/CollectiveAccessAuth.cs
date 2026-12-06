@@ -53,8 +53,8 @@ public sealed class CollectiveAccessAuth
                 return _token;
             }
 
-            var client = _clientFactory.CreateClient();
-            client.BaseAddress = new(_baseUrl);
+            using var client = _clientFactory.CreateClient();
+            client.BaseAddress = new(_baseUrl.TrimEnd('/') + "/");
 
             var request = new GraphQLRequest<AuthParams>() {
                 Query = AUTH_QUERY,
@@ -64,15 +64,16 @@ public sealed class CollectiveAccessAuth
                 }
             };
 
-            var response = await client.PostAsJsonAsync("service.php/auth", request, _jsonOptions, cancellationToken);
+            using var response = await client.PostAsJsonAsync("service.php/auth", request, _jsonOptions, cancellationToken);
             var data = await response.Content.ReadFromJsonAsync<GraphQLResponse<AuthData>>(_jsonOptions, cancellationToken);
 
-            if (!response.IsSuccessStatusCode || (data != null && !data.Ok))
+            var jwt = data?.Data?.Jwt;
+            if (!response.IsSuccessStatusCode || data is not { Ok: true } || string.IsNullOrWhiteSpace(jwt))
             {
-                throw new HttpRequestException(data?.Errors?.ToString(), null, response.StatusCode);
+                throw new HttpRequestException("CollectiveAccess authentication failed.", null, response.StatusCode);
             }
 
-            _token = data!.Data.Jwt;
+            _token = jwt;
             _tokenTimeStamp = DateTime.Now;
             return _token;
         }
@@ -92,6 +93,6 @@ public sealed class CollectiveAccessAuth
     {
         public JsonObject Login { get; set; } = new();
 
-        public string Jwt => Login["jwt"]?.ToString() ?? string.Empty;
+        public string Jwt => Login?["jwt"]?.ToString() ?? string.Empty;
     }
 }
