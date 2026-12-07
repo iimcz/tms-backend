@@ -9,10 +9,11 @@ public sealed class ChatDocument
     public const string Failed = "failed";
 
     public Guid Id { get; init; }
-    public required string OriginalFilename { get; init; }
-    public required string NormalizedFilename { get; init; }
-    public required string MediaType { get; init; }
+    public required string OriginalFilename { get; set; }
+    public required string NormalizedFilename { get; set; }
+    public required string MediaType { get; set; }
     public required string Origin { get; init; }
+    public int? ArchiveObjectId { get; init; }
     public Guid? UploaderId { get; init; }
     public Guid? ConversationId { get; init; }
     public DateTimeOffset CreatedAt { get; init; }

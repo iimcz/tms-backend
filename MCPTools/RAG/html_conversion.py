@@ -18,7 +18,7 @@ from document_conversion_common import (
 
 __all__ = ["convert_html_to_markdown"]
 
-def convert_html_to_markdown(source: Source, *, output_dir: FileSource = DEFAULT_OUTPUT_DIR) -> str:
+def convert_html_to_markdown(source: Source, *, output_dir: FileSource | None = DEFAULT_OUTPUT_DIR) -> str:
     html = _read_html_source(source)
     html = _sanitize_html(html, promote_table_header=True)
     markdown = _tidy_markdown(markdownify(html, **_MARKDOWNIFY_OPTIONS))

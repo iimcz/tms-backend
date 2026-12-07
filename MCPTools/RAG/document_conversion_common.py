@@ -30,8 +30,10 @@ _IMAGE_TAGS = [
 ]
 
 def _save_markdown_output(
-    markdown: str, output_dir: FileSource, output_stem: str
-) -> Path:
+    markdown: str, output_dir: FileSource | None, output_stem: str
+) -> Path | None:
+    if output_dir is None:
+        return None
     directory = Path(os.fspath(output_dir))
     directory.mkdir(parents=True, exist_ok=True)
     output_path = directory / f"{output_stem}.md"

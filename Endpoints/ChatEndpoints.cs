@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using tms_backend.Auth;
 using tms_backend.Chat;
 using tms_backend.Data;
+using tms_backend.Data.Entities;
 
 namespace tms_backend.Endpoints;
 
@@ -29,7 +30,7 @@ internal static class ChatEndpoints
             acceptedDocumentTypes = ChatDocuments.AcceptedTypes,
             maxDocumentBytes = options.Value.MaxDocumentBytes,
         });
-        group.MapGet("/resources", () => Results.Ok(Array.Empty<object>()));
+        group.MapGet("/resources", GetResourcesAsync);
         group.MapPost("/sessions", CreateSessionAsync);
         group.MapDelete("/conversations/{conversationId:guid}", DeleteConversationAsync);
         group.MapGet("/sessions/{sessionId:guid}", GetSessionAsync);
@@ -57,6 +58,19 @@ internal static class ChatEndpoints
 
     private sealed record SessionInput(Guid ConversationId, ChatResource[] Resources);
     private sealed record ResourceInput(ChatResource[] Resources);
+    private static async Task<ResourceNode[]> GetResourcesAsync(string? search, string? parentKind, string? parentId,
+        ArchiveResourceTree archive, CancellationToken token)
+    {
+        try
+        {
+            return await archive.ListAsync(search, parentKind, parentId, token);
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException ||
+            e is OperationCanceledException && !token.IsCancellationRequested)
+        {
+            throw new ChatRequestException(502, "archive_unavailable", "Could not load the document tree from CollectiveAccess.");
+        }
+    }
 
     private static async Task<IResult> CreateSessionAsync(SessionInput input, ClaimsPrincipal user, ChatSessions sessions,
         ChatDocuments storage, AppDbContext db, CancellationToken token)
@@ -68,6 +82,7 @@ internal static class ChatEndpoints
         var session = await storage.MutateAsync(async () =>
         {
             await ChatDocuments.EnsureConversationOpenAsync(db, owner, input.ConversationId, token);
+            await storage.QueueArchiveAsync(db, ChatResource.ArchiveIds(resources), retryFailed: true, token);
             return sessions.Create(owner, input.ConversationId, resources);
         }, token);
         var items = await StatusAsync(session, sessions.Resources(session), db, token);
@@ -101,20 +116,39 @@ internal static class ChatEndpoints
     }
 
     private static async Task<IResult> AddResourcesAsync(Guid sessionId, ResourceInput input, ClaimsPrincipal user,
-        ChatSessions sessions, AppDbContext db, CancellationToken token)
+        ChatSessions sessions, ChatDocuments storage, AppDbContext db, CancellationToken token)
     {
         var session = sessions.Get(McpTokenEndpoints.UserId(user), sessionId);
-        var items = await StatusAsync(session, sessions.Resources(session, Validate(input.Resources)), db, token);
+        var resources = Validate(input.Resources);
+        var selected = await storage.MutateAsync(async () =>
+        {
+            await ChatDocuments.EnsureConversationOpenAsync(db, session.OwnerId, session.ConversationId, token);
+            await storage.QueueArchiveAsync(db, ChatResource.ArchiveIds(resources), retryFailed: true, token);
+            return sessions.Resources(session, resources);
+        }, token);
+        var items = await StatusAsync(session, selected, db, token);
         return Results.Json(new { items }, statusCode: StatusCodes.Status202Accepted);
     }
 
-    private static async Task<ItemStatus[]> StatusAsync(ChatSession session, ItemStatus[] resources, AppDbContext db,
+    private static async Task<ItemStatus[]> StatusAsync(ChatSession session, ChatResource[] resources, AppDbContext db,
         CancellationToken token)
     {
+        var archiveIds = ChatResource.ArchiveIds(resources);
+        var archive = archiveIds.Length == 0 ? [] : await db.ChatDocuments.AsNoTracking()
+            .Where(d => d.DeletedAt == null && d.ArchiveObjectId.HasValue && archiveIds.Contains(d.ArchiveObjectId.Value))
+            .Select(d => new { Id = d.ArchiveObjectId!.Value, d.Status, d.Error }).ToArrayAsync(token);
+        var statuses = archive.ToDictionary(d => d.Id);
+        var resourceItems = resources.Select(resource =>
+        {
+            var key = $"{resource.Kind}:{resource.Id}";
+            return resource.ArchiveObjectId is { } id && statuses.TryGetValue(id, out var item)
+                ? new ItemStatus(key, item.Status, item.Error)
+                : new ItemStatus(key, ChatDocument.Failed, "Archive resource is unavailable.");
+        });
         var documents = await db.ChatDocuments.AsNoTracking()
             .Where(d => d.DeletedAt == null && d.UploaderId == session.OwnerId && d.ConversationId == session.ConversationId)
             .Select(d => new ItemStatus(d.Id.ToString(), d.Status, d.Error)).ToArrayAsync(token);
-        return [.. resources, .. documents];
+        return [.. resourceItems, .. documents];
     }
 
     private static async Task<IResult> UploadAsync(Guid sessionId, HttpContext http, ChatSessions sessions,
@@ -164,15 +198,24 @@ internal static class ChatEndpoints
         return Results.File(path, document.MediaType, document.OriginalFilename, enableRangeProcessing: true);
     }
 
-    private static IResult StartTurn(Guid sessionId, ClaimsPrincipal user, HttpRequest request, JsonElement body,
-        ChatSessions sessions, IOptions<ChatOptions> options)
+    private static async Task<IResult> StartTurn(Guid sessionId, ClaimsPrincipal user, HttpRequest request, JsonElement body,
+        ChatSessions sessions, ChatDocuments storage, AppDbContext db, IOptions<ChatOptions> options, CancellationToken token)
     {
         var owner = McpTokenEndpoints.UserId(user);
-        sessions.Get(owner, sessionId);
+        var session = sessions.Get(owner, sessionId);
         if (!Guid.TryParse(request.Headers["Idempotency-Key"], out var key) || key == Guid.Empty)
             throw new ChatRequestException(400, "invalid_idempotency_key", "An Idempotency-Key UUID is required.");
-        var turn = sessions.Start(owner, sessionId, key, ChatInput.Parse(body, options.Value.SupportsImages),
-            ChatInput.Fingerprint(body));
+        var input = ChatInput.Parse(body, options.Value.SupportsImages);
+        if (input.ArchiveObjectIds.Length > 0)
+        {
+            await storage.MutateAsync(async () =>
+            {
+                await ChatDocuments.EnsureConversationOpenAsync(db, owner, session.ConversationId, token);
+                await storage.QueueArchiveAsync(db, input.ArchiveObjectIds, retryFailed: false, token);
+                return true;
+            }, token);
+        }
+        var turn = sessions.Start(owner, sessionId, key, input, ChatInput.Fingerprint(body));
         return Results.Accepted($"/api/chat/sessions/{sessionId}/turns/{turn.Id}/events", new { turnId = turn.Id });
     }
 
@@ -213,8 +256,9 @@ internal static class ChatEndpoints
     private static ChatResource[] Validate(ChatResource[]? resources)
     {
         if (resources == null || resources.Length > 200 || resources.Any(r => r == null
-            || r.Kind is not ("work" or "workVersion" or "paratext")
-            || string.IsNullOrWhiteSpace(r.Id) || r.Id.Length > 100))
+            || r.Kind is not ("work" or "workVersion" or "paratext" or ChatResource.DigitalObjectKind)
+            || string.IsNullOrWhiteSpace(r.Id) || r.Id.Length > 100
+            || r.Kind == ChatResource.DigitalObjectKind && !ChatResource.TryParseDigitalObjectId(r.Id, out _)))
             throw new ChatRequestException(400, "invalid_resources", "Resource selections are invalid.");
         return resources;
     }

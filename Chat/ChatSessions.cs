@@ -1,10 +1,23 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Threading.Channels;
 using Microsoft.Extensions.Options;
 
 namespace tms_backend.Chat;
 
-internal sealed record ChatResource(string Kind, string Id, string Label, string[] Path, bool IncludeDescendants);
+internal sealed record ChatResource(string Kind, string Id, string Label, string[] Path, bool IncludeDescendants)
+{
+    public const string DigitalObjectKind = "digitalObject";
+
+    public static bool TryParseDigitalObjectId(string? value, out int id) =>
+        int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out id) && id > 0;
+
+    public int? ArchiveObjectId => Kind == DigitalObjectKind && TryParseDigitalObjectId(Id, out var id) ? id : null;
+
+    public static int[] ArchiveIds(IEnumerable<ChatResource> resources) =>
+        resources.Select(r => r.ArchiveObjectId).OfType<int>().Distinct().ToArray();
+}
+
 internal sealed record ItemStatus(string Key, string Status, string? Error);
 internal sealed record TurnJob(ChatSession Session, ChatTurn Turn, ChatInput Input);
 internal sealed record ChatEvent(string Name, string Data);
@@ -17,7 +30,7 @@ internal sealed class ChatSession(Guid ownerId, Guid conversationId)
     public DateTimeOffset LastAccess { get; set; } = DateTimeOffset.UtcNow;
     public Dictionary<Guid, ChatTurn> Turns { get; } = [];
     public Dictionary<Guid, ChatTurn> Submissions { get; } = [];
-    public Dictionary<string, ItemStatus> Resources { get; } = [];
+    public Dictionary<string, ChatResource> Resources { get; } = [];
 }
 
 internal sealed class ChatTurn(string fingerprint)
@@ -162,7 +175,7 @@ internal sealed class ChatSessions(IOptions<ChatOptions> options)
         foreach (var turn in session.Turns.Values) turn.Cancel();
     }
 
-    public ItemStatus[] Resources(ChatSession session, ChatResource[]? resources = null)
+    public ChatResource[] Resources(ChatSession session, ChatResource[]? resources = null)
     {
         lock (_gate)
         {
@@ -212,7 +225,10 @@ internal sealed class ChatSessions(IOptions<ChatOptions> options)
         var keys = resources.Select(r => $"{r.Kind}:{r.Id}").Distinct().ToArray();
         if (session.Resources.Count + keys.Count(key => !session.Resources.ContainsKey(key)) > 200)
             throw new ChatRequestException(400, "too_many_resources", "Too many resource selections.");
-        foreach (var key in keys)
-            session.Resources.TryAdd(key, new(key, "failed", "Archive resources are unavailable."));
+        foreach (var resource in resources)
+        {
+            var key = $"{resource.Kind}:{resource.Id}";
+            session.Resources.TryAdd(key, resource);
+        }
     }
 }

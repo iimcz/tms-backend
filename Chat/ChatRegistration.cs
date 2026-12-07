@@ -15,6 +15,8 @@ internal static class ChatRegistration
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         services.AddSingleton<ChatSessions>();
         services.AddSingleton<ChatDocuments>();
+        services.AddSingleton<ArchiveFiles>();
+        services.AddSingleton<ArchiveResourceTree>();
         services.AddSingleton<RagWorker>();
         services.AddSingleton<DocumentTools>();
         services.AddSingleton<CollectiveAccessTools>();

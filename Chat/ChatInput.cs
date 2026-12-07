@@ -1,10 +1,11 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
 namespace tms_backend.Chat;
 
-internal sealed record ChatInput(string AutonomyLevel, ModelMessage[] Messages)
+internal sealed record ChatInput(string AutonomyLevel, ModelMessage[] Messages, int[] ArchiveObjectIds)
 {
     private const int MaxText = 24_000;
 
@@ -63,7 +64,20 @@ internal sealed record ChatInput(string AutonomyLevel, ModelMessage[] Messages)
                 ? parsed.ToString() : throw InvalidTurn()).ToArray();
         if (hints.Length > 0)
             messages[^1] = messages[^1] with { Text = messages[^1].Text + "\nDocument hints: " + string.Join(", ", hints) };
-        return new(Text(body, "autonomyLevel")!, messages.ToArray());
+
+        var objectIds = new HashSet<int>();
+        foreach (var resource in Items(body, "resources", 200).Concat(Items(history[history.GetArrayLength() - 1], "resources", 200)))
+            if (Text(resource, "kind") == ChatResource.DigitalObjectKind &&
+                ChatResource.TryParseDigitalObjectId(Text(resource, "id"), out var id))
+                objectIds.Add(id);
+        if (objectIds.Count > 200) throw InvalidTurn();
+        if (objectIds.Count > 0)
+        {
+            var ids = string.Join(", ", objectIds.Select(id => id.ToString(CultureInfo.InvariantCulture)));
+            messages[^1] = messages[^1] with { Text = messages[^1].Text + "\nSelected CollectiveAccess Digital Object record IDs: " + ids };
+        }
+
+        return new(Text(body, "autonomyLevel")!, messages.ToArray(), objectIds.ToArray());
     }
 
     public static string Fingerprint(JsonElement body)

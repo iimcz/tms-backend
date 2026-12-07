@@ -4,7 +4,8 @@ using tms_backend.Catalogue.CollectiveAccess;
 namespace tms_backend.Chat;
 
 internal sealed record ToolDefinition(string Name, string Description, JsonElement InputSchema, string Scope);
-internal sealed record ToolCaller(Guid UserId, Guid? ConversationId, IReadOnlyCollection<string> Scopes);
+internal sealed record ToolCaller(Guid UserId, Guid? ConversationId, IReadOnlyCollection<string> Scopes,
+    int[]? ArchiveObjectIds = null);
 
 internal sealed record CatalogueQuery(string Endpoint, GraphQLSelections Selections);
 

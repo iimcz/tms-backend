@@ -9,7 +9,7 @@
 
   <ItemGroup>
     <Protobuf Include="Protos\tms_agent.proto" GrpcServices="Client" />
-    <None Update="MCPTools\RAG\rag.py" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="MCPTools\RAG\*.py" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

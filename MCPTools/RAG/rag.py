@@ -11,15 +11,41 @@ from haystack_integrations.components.embedders.ollama import OllamaDocumentEmbe
 from haystack_integrations.components.retrievers.chroma import ChromaEmbeddingRetriever
 from haystack_integrations.document_stores.chroma import ChromaDocumentStore
 
+from document_conversion import (
+    convert_docx_to_markdown,
+    convert_html_to_markdown,
+    convert_pdf_to_markdown,
+    convert_xlsx_to_markdown,
+)
+
 OLLAMA_URL = os.environ.get("TMS_OLLAMA_URL", "http://192.168.22.54:11434/").rstrip("/")
 EMBEDDING_MODEL = os.environ.get("TMS_EMBEDDING_MODEL", "nomic-embed-text")
 CHROMA_DIR = os.environ.get("TMS_CHROMA_DIR", "chroma_db")
 PASSAGE_SIZE = 1200
 PASSAGE_OVERLAP = 200
+MAX_TEXT_CHARACTERS = 8_000_000
+MARKDOWN_CONVERTERS = {
+    "application/pdf": convert_pdf_to_markdown,
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": convert_docx_to_markdown,
+    "text/html": convert_html_to_markdown,
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": convert_xlsx_to_markdown,
+}
+
+
+def document_text(path, media_type):
+    converter = MARKDOWN_CONVERTERS.get(media_type)
+    if converter is None:
+        with path.open(encoding="utf-8-sig") as source:
+            content = source.read(MAX_TEXT_CHARACTERS + 1)
+    else:
+        content = converter(path, output_dir=None)
+    if len(content) > MAX_TEXT_CHARACTERS:
+        raise ValueError("Document text exceeds the indexing limit")
+    return content
 
 
 def index_document(document_store, embedder, job):
-    content = Path(job["path"]).read_text(encoding="utf-8-sig")
+    content = document_text(Path(job["path"]), job.get("mediaType"))
     content_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
     document_id = job["documentId"]
     passages = []

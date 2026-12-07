@@ -15,7 +15,9 @@ from document_conversion_common import (
 
 __all__ = ["convert_pdf_to_markdown"]
 
-def convert_pdf_to_markdown(source: FileSource, *, page_header: bool = True, output_dir: FileSource = DEFAULT_OUTPUT_DIR) -> str:
+def convert_pdf_to_markdown(
+    source: FileSource, *, page_header: bool = True, output_dir: FileSource | None = DEFAULT_OUTPUT_DIR
+) -> str:
     path = _existing_file(source)
     reader = pypdf.PdfReader(str(path))
 
@@ -30,6 +32,7 @@ def convert_pdf_to_markdown(source: FileSource, *, page_header: bool = True, out
             raise ValueError("PDF is encrypted; a password is required for conversion.")
 
     pages: List[str] = []
+    has_text = False
     total = len(reader.pages)
     for index in range(total):
         page_number = index + 1
@@ -45,6 +48,7 @@ def convert_pdf_to_markdown(source: FileSource, *, page_header: bool = True, out
         if page_header:
             parts.append(f"## Page {page_number}")
         if text:
+            has_text = True
             parts.append(text)
         if note:
             parts.append(note)
@@ -52,6 +56,6 @@ def convert_pdf_to_markdown(source: FileSource, *, page_header: bool = True, out
             continue
         pages.append("\n\n".join(parts))
 
-    markdown = _tidy_markdown("\n\n".join(pages))
+    markdown = _tidy_markdown("\n\n".join(pages)) if has_text else ""
     _save_markdown_output(markdown, output_dir, path.stem)
     return markdown

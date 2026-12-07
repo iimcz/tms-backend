@@ -86,8 +86,21 @@ python3 -m venv .venv
 The backend selects `.venv/bin/python` on Linux or `.venv\Scripts\python.exe` on Windows.
 Use `Chat__PythonExecutable` to point at a different isolated interpreter. Keep
 `Chat__DataDirectory` on persistent storage for originals and Chroma indexes. This deployment
-uses one backend instance per data directory. Document intake currently supports UTF-8 TXT and
-Markdown, with a default limit of 2 MiB per file. Archive fetching and web search are deferred.
+uses one backend instance per data directory. Chat uploads support UTF-8 TXT and Markdown up to
+2 MiB per file by default.
+
+Selecting a CollectiveAccess Digital Object queues its file for download from the configured
+`RemoteStorageOptions` bucket and indexing. Set `ArtefactFolder`, `PlayableFolder`,
+`ModificationFolder`, and `ParatextFolder` in that section if your archive uses different prefixes.
+The picker follows Works and Work Versions to their Paratexts. It offers files classified as
+unplayable paratexts in a supported format, including eligible files without a Work under
+**Other archive documents**. Indexed files are keyed by Digital Object ID.
+Archive indexing supports UTF-8 TXT, Markdown, CSV, TSV, text-based PDF, DOCX, HTML, and XLSX.
+It caches the original and indexes passages once per record. `Chat__MaxArchiveDocumentBytes`
+defaults to 64 MiB.
+Image-only PDFs and other files without extractable text report an indexing error. The Assistant
+searches selected files for passages and uses CollectiveAccess GraphQL for catalogue metadata or
+details missing from those passages.
 
 Set `Chat__PublicUiUrl` to the public TMS UI root so tool results can link to the original.
 Serve `/mcp` over HTTPS and forward the public scheme to the backend. For chat event streams,
@@ -100,8 +113,8 @@ In **Account**, create a personal token scoped to `documents:read`. Set the secr
 codex mcp add tms --url https://<tms-host>/mcp --bearer-token-env-var TMS_MCP_TOKEN
 ```
 
-MCP search includes archive-origin documents by default. While archive ingestion is deferred,
-ask Codex to search shared uploads or specify a particular upload to retrieve uploaded documents.
+MCP search includes indexed archive documents by default. Ask Codex to search shared uploads or
+specify a particular upload to retrieve uploaded documents.
 
 ## RSA key management
 

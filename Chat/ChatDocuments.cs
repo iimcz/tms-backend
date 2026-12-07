@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -11,6 +12,7 @@ internal sealed class ChatDocuments(IOptions<ChatOptions> options, IWebHostEnvir
     private static readonly UTF8Encoding Utf8 = new(false, true);
     private readonly SemaphoreSlim _intake = new(1);
     public static readonly string[] AcceptedTypes = [".txt", ".md"];
+    public const string PendingArchiveMediaType = "application/octet-stream";
 
     public string ResolvePath(Guid id) =>
         Path.Combine(Path.GetFullPath(options.Value.DataDirectory, environment.ContentRootPath),
@@ -29,6 +31,46 @@ internal sealed class ChatDocuments(IOptions<ChatOptions> options, IWebHostEnvir
         try { return await operation(); }
         finally { _intake.Release(); }
     }
+
+    public async Task QueueArchiveAsync(AppDbContext db, int[] archiveIds, bool retryFailed, CancellationToken token)
+    {
+        if (archiveIds.Length == 0) return;
+
+        var existing = await db.ChatDocuments.Where(d => d.ArchiveObjectId.HasValue &&
+            archiveIds.Contains(d.ArchiveObjectId.Value)).ToDictionaryAsync(d => d.ArchiveObjectId!.Value, token);
+        var missing = archiveIds.Where(id => !existing.ContainsKey(id)).ToArray();
+        var retries = retryFailed
+            ? existing.Values.Where(d => d.DeletedAt == null && d.Status == ChatDocument.Failed).ToArray()
+            : [];
+        var slots = missing.Length + retries.Count(d => d.MediaType == PendingArchiveMediaType);
+        if (slots > 0 && slots + await CountStoredDocumentsAsync(db, token) > options.Value.MaxStoredDocuments)
+            throw new ChatRequestException(503, "document_capacity", "Document storage is full.");
+
+        foreach (var id in missing)
+        {
+            var name = "Digital Object " + id.ToString(CultureInfo.InvariantCulture);
+            db.ChatDocuments.Add(new()
+            {
+                Id = Guid.NewGuid(),
+                ArchiveObjectId = id,
+                OriginalFilename = name,
+                NormalizedFilename = name.ToUpperInvariant(),
+                MediaType = PendingArchiveMediaType,
+                Origin = ChatDocument.Archive,
+                CreatedAt = DateTimeOffset.UtcNow,
+            });
+        }
+        foreach (var document in retries)
+        {
+            document.Status = ChatDocument.Processing;
+            document.Error = null;
+        }
+        await db.SaveChangesAsync(token);
+    }
+
+    private static Task<int> CountStoredDocumentsAsync(AppDbContext db, CancellationToken token) =>
+        db.ChatDocuments.CountAsync(d => d.OriginalRemovedAt == null &&
+            (d.ArchiveObjectId == null || d.MediaType != PendingArchiveMediaType || d.Status != ChatDocument.Failed), token);
 
     public async Task<ChatDocument> AcceptAsync(AppDbContext db, Guid ownerId, Guid conversationId,
         IFormFile file, CancellationToken token)
@@ -61,7 +103,7 @@ internal sealed class ChatDocuments(IOptions<ChatOptions> options, IWebHostEnvir
         return await MutateAsync(async () =>
         {
             await EnsureConversationOpenAsync(db, ownerId, conversationId, token);
-            if (await db.ChatDocuments.CountAsync(d => d.OriginalRemovedAt == null, token) >= options.Value.MaxStoredDocuments)
+            if (await CountStoredDocumentsAsync(db, token) >= options.Value.MaxStoredDocuments)
                 throw new ChatRequestException(503, "document_capacity", "Document storage is full.");
             var document = new ChatDocument
             {
@@ -102,7 +144,7 @@ internal sealed class ChatDocuments(IOptions<ChatOptions> options, IWebHostEnvir
 }
 
 internal sealed class DocumentIndexingService(IServiceScopeFactory scopeFactory, RagWorker rag,
-    ChatDocuments files, ILogger<DocumentIndexingService> logger) : BackgroundService
+    ChatDocuments files, ArchiveFiles archive, ILogger<DocumentIndexingService> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -138,15 +180,24 @@ internal sealed class DocumentIndexingService(IServiceScopeFactory scopeFactory,
 
         try
         {
+            if (document.ArchiveObjectId.HasValue)
+            {
+                await archive.DownloadAsync(document, token);
+                await db.SaveChangesAsync(token);
+            }
             var result = await rag.RunAsync(new { operation = "index", document = Job(document) }, token);
-            if (result.Indexed == 0) throw new InvalidDataException("The document has no passages.");
-            document.Status = ChatDocument.Ready;
+            document.Status = result.Indexed > 0 ? ChatDocument.Ready : ChatDocument.Failed;
+            document.Error = result.Indexed > 0 ? null : "The document has no searchable text.";
         }
         catch (Exception e) when (!token.IsCancellationRequested)
         {
-            logger.LogWarning(e, "Indexing failed for document {DocumentId}", document.Id);
+            if (document.ArchiveObjectId.HasValue)
+                logger.LogWarning("Archive ingestion failed for document {DocumentId} with {ErrorType}", document.Id, e.GetType().Name);
+            else
+                logger.LogWarning(e, "Indexing failed for document {DocumentId}", document.Id);
             document.Status = ChatDocument.Failed;
-            document.Error = "Document indexing failed.";
+            document.Error = e is ArchiveFileException ? e.Message : document.ArchiveObjectId.HasValue
+                ? "The Digital Object could not be downloaded or indexed." : "Document indexing failed.";
         }
         await db.SaveChangesAsync(token);
         return true;
@@ -189,5 +240,5 @@ internal sealed class DocumentIndexingService(IServiceScopeFactory scopeFactory,
     }
 
     private RagIndexDocument Job(ChatDocument document) =>
-        new(document.Id, document.Origin, files.ResolvePath(document.Id));
+        new(document.Id, document.Origin, files.ResolvePath(document.Id), document.MediaType);
 }

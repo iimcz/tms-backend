@@ -7,7 +7,7 @@ namespace tms_backend.Chat;
 
 internal sealed record RagPassage(Guid DocumentId, string Origin, int Start, string Text);
 internal sealed record RagResponse(RagPassage[] Passages, int Indexed);
-internal sealed record RagIndexDocument(Guid DocumentId, string Origin, string Path);
+internal sealed record RagIndexDocument(Guid DocumentId, string Origin, string Path, string MediaType);
 
 internal sealed class RagWorker(IOptions<ChatOptions> options, IWebHostEnvironment environment,
     ILogger<RagWorker> logger)

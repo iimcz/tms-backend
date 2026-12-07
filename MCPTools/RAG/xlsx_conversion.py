@@ -93,20 +93,25 @@ def _worksheet_to_markdown(ws: Any) -> str:
     formatted = [[_format_cell(cell) for cell in row] for row in trimmed]
     return _render_markdown_table(formatted)
 
-def convert_xlsx_to_markdown(source: FileSource, *, sheet_names: Optional[Iterable[str]] = None, include_sheet_headings: bool = True, output_dir: FileSource = DEFAULT_OUTPUT_DIR) -> str:
+def convert_xlsx_to_markdown(
+    source: FileSource, *, sheet_names: Optional[Iterable[str]] = None,
+    include_sheet_headings: bool = True, output_dir: FileSource | None = DEFAULT_OUTPUT_DIR,
+) -> str:
     path = _existing_file(source)
-    workbook = openpyxl.load_workbook(
-        filename=str(path), read_only=False, data_only=True
-    )
+    # Archive originals are stored under extensionless IDs.
+    with path.open("rb") as stream:
+        workbook = openpyxl.load_workbook(stream, data_only=True)
 
     wanted = set(sheet_names) if sheet_names is not None else None
 
     sections: List[str] = []
+    has_cells = False
     try:
         for ws in workbook.worksheets:
             if wanted is not None and ws.title not in wanted:
                 continue
             table = _worksheet_to_markdown(ws)
+            has_cells |= table != _EMPTY_SHEET
             if include_sheet_headings:
                 sections.append(f"## {ws.title}\n\n{table}")
             else:
@@ -114,6 +119,6 @@ def convert_xlsx_to_markdown(source: FileSource, *, sheet_names: Optional[Iterab
     finally:
         workbook.close()
 
-    markdown = _tidy_markdown("\n\n".join(sections))
+    markdown = _tidy_markdown("\n\n".join(sections)) if has_cells else ""
     _save_markdown_output(markdown, output_dir, path.stem)
     return markdown

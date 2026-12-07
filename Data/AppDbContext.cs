@@ -58,6 +58,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             b.HasIndex(d => new { d.UploaderId, d.ConversationId });
             b.HasIndex(d => new { d.Status, d.CreatedAt });
             b.HasIndex(d => d.NormalizedFilename);
+            b.HasIndex(d => d.ArchiveObjectId).IsUnique();
             b.HasIndex(d => new { d.DeletedAt, d.RemovedAt });
         });
 

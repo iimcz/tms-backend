@@ -22,5 +22,11 @@ public sealed class RemoteStorageOptions
 
     public string PlayableFolder { get; set; } = "playables";
 
+    public string ArtefactFolder { get; set; } = "artefacts";
+
+    public string ModificationFolder { get; set; } = "mods";
+
+    public string ParatextFolder { get; set; } = "paratexts";
+
     public string KioskFolder { get; set; } = "kiosks";
 }

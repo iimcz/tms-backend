@@ -31,20 +31,36 @@ public sealed class SearchClient : BaseCollectiveAccessClient
 
     public async Task<IList<Models.GamePackage>> GetGamePackages(string? searchTerm = null, CancellationToken cancellationToken = default)
     {
+        var records = await SearchAsync<Models.GamePackage>(searchTerm, Tables.Objects, Types.DigitalObject,
+            [BundleCodes.ObjectLabel, BundleCodes.ObjectId, BundleCodes.ObjectDescription, BundleCodes.ObjectDigitalObjectType],
+            cancellationToken);
+        return [..records.Where(r => r.Bundles.GetOptionalBundleValue(BundleCodes.ObjectDigitalObjectType) == "playable_object")];
+    }
+
+    internal Task<IList<DigitalObject>> GetDigitalObjectsAsync(string? searchTerm, CancellationToken cancellationToken) =>
+        SearchAsync<DigitalObject>(searchTerm, Tables.Objects, Types.DigitalObject,
+            [BundleCodes.ObjectLabel, BundleCodes.ObjectFileName, BundleCodes.ObjectDigitalObjectType], cancellationToken);
+
+    internal Task<IList<ArchiveOccurrence>> GetOccurrencesAsync(string type, CancellationToken token) =>
+        SearchAsync<ArchiveOccurrence>(null, Tables.Occurrences, type, [BundleCodes.OccurrenceLabel], token);
+
+    private async Task<IList<T>> SearchAsync<T>(string? searchTerm, string table, string type, List<string> bundles,
+        CancellationToken cancellationToken)
+    {
         var request = new GraphQLRequest<SearchVars>()
         {
             Query = SEARCH_QUERY,
             Variables = new()
             {
                 Search = searchTerm ?? "*",
-                Table = Tables.Objects,
-                Types = [Types.DigitalObject],
-                Bundles = [BundleCodes.ObjectLabel, BundleCodes.ObjectId, BundleCodes.ObjectDescription, BundleCodes.ObjectDigitalObjectType]
+                Table = table,
+                Types = [type],
+                Bundles = bundles
             }
         };
 
-        var result = await PostAuthenticatedAsync<SearchVars, SearchRoot<Models.GamePackage>>(ENDPOINT, request, cancellationToken);
-        return [..result.Data.Search.Result.Where(r => r.Bundles.GetOptionalBundleValue(BundleCodes.ObjectDigitalObjectType) == "playable_object")];
+        var result = await PostAuthenticatedAsync<SearchVars, SearchRoot<T>>(ENDPOINT, request, cancellationToken);
+        return result.Data?.Search?.Result ?? throw new HttpRequestException("CollectiveAccess omitted search results.");
     }
 
     public class SearchVars : GraphQLAuthVars

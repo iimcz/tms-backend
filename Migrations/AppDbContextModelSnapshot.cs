@@ -227,6 +227,9 @@ namespace tms_backend.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("ArchiveObjectId")
+                        .HasColumnType("integer");
+
                     b.Property<Guid?>("ConversationId")
                         .HasColumnType("uuid");
 
@@ -274,6 +277,9 @@ namespace tms_backend.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ArchiveObjectId")
+                        .IsUnique();
 
                     b.HasIndex("NormalizedFilename");
 

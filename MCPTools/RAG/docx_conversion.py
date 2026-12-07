@@ -15,7 +15,7 @@ from document_conversion_common import (
 
 __all__ = ["convert_docx_to_markdown"]
 
-def convert_docx_to_markdown(source: FileSource, *, output_dir: FileSource = DEFAULT_OUTPUT_DIR) -> str:
+def convert_docx_to_markdown(source: FileSource, *, output_dir: FileSource | None = DEFAULT_OUTPUT_DIR) -> str:
     path = _existing_file(source)
     with open(path, "rb") as f:
         result = mammoth.convert_to_html(

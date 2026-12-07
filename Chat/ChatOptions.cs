@@ -23,6 +23,8 @@ public sealed class ChatOptions
     public bool SupportsImages { get; init; }
     [Range(1, 2_097_152)]
     public int MaxDocumentBytes { get; init; } = 2_097_152;
+    [Range(1, 268_435_456)]
+    public int MaxArchiveDocumentBytes { get; init; } = 67_108_864;
     [Range(1, 10_000)]
     public int MaxSessions { get; init; } = 200;
     [Range(1, 200)]

@@ -2,6 +2,11 @@ namespace tms_backend.Catalogue.CollectiveAccess.Models;
 
 public static class BundleCodes
 {
+    public const string OccurrenceLabel = "ca_occurrences.preferred_labels";
+    public const string OccurrenceLeftId = "ca_occurrences_x_occurrences.occurrence_left_id";
+    public const string OccurrenceRightId = "ca_occurrences_x_occurrences.occurrence_right_id";
+    public const string RelatedObjectId = "ca_objects_x_occurrences.object_id";
+    public const string RelatedOccurrenceId = "ca_objects_x_occurrences.occurrence_id";
     public static readonly string ObjectLabel = "ca_objects.preferred_labels";
     public static readonly string ObjectId = "ca_objects.object_id";
     public static readonly string ObjectDescription = "ca_objects.description";
@@ -28,9 +33,15 @@ public static class BundleCodes
 public static class Tables
 {
     public static readonly string Objects = "ca_objects";
+    public const string Occurrences = "ca_occurrences";
+    public const string OccurrenceRelationships = "ca_occurrences_x_occurrences";
+    public const string ObjectOccurrenceRelationships = "ca_objects_x_occurrences";
 }
 
 public static class Types
 {
     public static readonly string DigitalObject = "digital_object";
+    public const string Work = "work";
+    public const string WorkVersion = "work_version";
+    public const string Paratext = "paratext";
 }

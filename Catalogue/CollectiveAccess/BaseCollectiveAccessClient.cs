@@ -33,13 +33,13 @@ public abstract class BaseCollectiveAccessClient
         CancellationToken cancellationToken = default)
         where TInVars : GraphQLAuthVars
     {
-        var client = _clientFactory.CreateClient();
-        client.BaseAddress = new(_baseUrl);
+        using var client = _clientFactory.CreateClient();
+        client.BaseAddress = new(_baseUrl.TrimEnd('/') + "/");
 
         request.Variables.Jwt = await _auth.GetValidTokenAsync(cancellationToken);
 
-        var response = await client.PostAsJsonAsync(endpoint, request, _serializerOptions, cancellationToken);
-        var result = await response.Content.ReadFromJsonAsync<GraphQLResponse<TOutData>>();
+        using var response = await client.PostAsJsonAsync(endpoint, request, _serializerOptions, cancellationToken);
+        var result = await response.Content.ReadFromJsonAsync<GraphQLResponse<TOutData>>(cancellationToken);
 
         if (!response.IsSuccessStatusCode || (result != null && !result.Ok) || result == null)
         {
