@@ -59,11 +59,11 @@ internal static class ChatEndpoints
     private sealed record SessionInput(Guid ConversationId, ChatResource[] Resources);
     private sealed record ResourceInput(ChatResource[] Resources);
     private static async Task<ResourceNode[]> GetResourcesAsync(string? search, string? parentKind, string? parentId,
-        ArchiveResourceTree archive, CancellationToken token)
+        bool? descendants, ArchiveResourceTree archive, CancellationToken token)
     {
         try
         {
-            return await archive.ListAsync(search, parentKind, parentId, token);
+            return await archive.ListAsync(search, parentKind, parentId, descendants == true, token);
         }
         catch (Exception e) when (e is HttpRequestException or JsonException ||
             e is OperationCanceledException && !token.IsCancellationRequested)

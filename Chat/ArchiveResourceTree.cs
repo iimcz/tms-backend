@@ -6,7 +6,8 @@ using tms_backend.Catalogue.CollectiveAccess.Models;
 namespace tms_backend.Chat;
 
 internal sealed record ResourceNode(string Kind, string Id, string Label, bool HasChildren, bool Selectable,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string[]? Path = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string[]? Path = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string[]? LeafKeys = null);
 
 internal sealed class ArchiveResourceTree(SearchClient searchClient, ItemClient itemClient, IHostApplicationLifetime lifetime)
 {
@@ -14,12 +15,20 @@ internal sealed class ArchiveResourceTree(SearchClient searchClient, ItemClient 
     private Task<Snapshot>? _snapshot;
     private DateTimeOffset _expiresAt;
 
-    public async Task<ResourceNode[]> ListAsync(string? search, string? parentKind, string? parentId, CancellationToken token)
+    public async Task<ResourceNode[]> ListAsync(string? search, string? parentKind, string? parentId, bool descendants,
+        CancellationToken token)
     {
         var snapshot = await CurrentSnapshot().WaitAsync(token);
         if (parentKind != null || parentId != null)
-            return parentKind != null && parentId != null && snapshot.Nodes.TryGetValue((parentKind, parentId), out var parent)
-                ? parent.Children.Select(child => child.Node()).ToArray() : [];
+        {
+            if (parentKind == null || parentId == null || !snapshot.Nodes.TryGetValue((parentKind, parentId), out var parent))
+                return [];
+
+            return descendants
+                ? Snapshot.Traverse(parent.Children, []).Where(entry => entry.Branch.Kind == ChatResource.DigitalObjectKind)
+                    .DistinctBy(entry => entry.Branch.Key).Select(entry => entry.Branch.Node(entry.Path)).ToArray()
+                : parent.Children.Select(child => child.Node()).ToArray();
+        }
 
         if (string.IsNullOrWhiteSpace(search)) return snapshot.Roots.Select(root => root.Node()).ToArray();
         var query = search.Trim();
@@ -107,8 +116,13 @@ internal sealed class ArchiveResourceTree(SearchClient searchClient, ItemClient 
     private sealed record Branch(string Kind, string Id, string Label, Branch[] Children, string? SearchText = null)
     {
         public (string Kind, string Id) Key => (Kind, Id);
+        private string[] LeafKeys { get; } = Children.Length == 0
+            ? [$"{Kind}:{Id}"]
+            : Children.SelectMany(child => child.LeafKeys).Distinct().ToArray();
+
         public ResourceNode Node(string[]? path = null) =>
-            new(Kind, Id, Label, Children.Length > 0, Kind == ChatResource.DigitalObjectKind, path);
+            new(Kind, Id, Label, Children.Length > 0, Kind == ChatResource.DigitalObjectKind, path,
+                Children.Length > 0 ? LeafKeys : null);
     }
 
     private sealed class Snapshot
@@ -124,7 +138,7 @@ internal sealed class ArchiveResourceTree(SearchClient searchClient, ItemClient 
             Nodes = Locations.Select(entry => entry.Branch).DistinctBy(branch => branch.Key).ToDictionary(branch => branch.Key);
         }
 
-        private static IEnumerable<(Branch Branch, string[] Path)> Traverse(Branch[] branches, string[] path)
+        public static IEnumerable<(Branch Branch, string[] Path)> Traverse(Branch[] branches, string[] path)
         {
             foreach (var branch in branches)
             {
