@@ -9,6 +9,7 @@ using tms_backend.Auth;
 using tms_backend.Chat;
 using tms_backend.Data;
 using tms_backend.Data.Entities;
+using tms_backend.MCPTools.RAG;
 
 namespace tms_backend.Endpoints;
 
@@ -27,7 +28,7 @@ internal static class ChatEndpoints
             options.Value.Model,
             options.Value.ContextWindow,
             options.Value.SupportsImages,
-            acceptedDocumentTypes = ChatDocuments.AcceptedTypes,
+            acceptedDocumentTypes = RagDocumentTypes.Extensions,
             maxDocumentBytes = options.Value.MaxDocumentBytes,
         });
         group.MapGet("/resources", GetResourcesAsync);

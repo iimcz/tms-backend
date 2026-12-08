@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using tms_backend.Data;
 using tms_backend.Data.Entities;
+using tms_backend.MCPTools.RAG;
 
 namespace tms_backend.Chat;
 
@@ -11,7 +12,6 @@ internal sealed class ChatDocuments(IOptions<ChatOptions> options, IWebHostEnvir
 {
     private static readonly UTF8Encoding Utf8 = new(false, true);
     private readonly SemaphoreSlim _intake = new(1);
-    public static readonly string[] AcceptedTypes = [".txt", ".md"];
     public const string PendingArchiveMediaType = "application/octet-stream";
 
     public string ResolvePath(Guid id) =>
@@ -76,12 +76,9 @@ internal sealed class ChatDocuments(IOptions<ChatOptions> options, IWebHostEnvir
         IFormFile file, CancellationToken token)
     {
         var filename = Path.GetFileName(file.FileName.Replace('\\', '/')).Trim();
-        var mediaType = Path.GetExtension(filename).ToLowerInvariant() switch
-        {
-            ".txt" => "text/plain",
-            ".md" => "text/markdown",
-            _ => throw new ChatRequestException(415, "unsupported_document", "Upload a UTF-8 .txt or .md file."),
-        };
+        var mediaType = RagDocumentTypes.MediaTypeFor(filename) ??
+            throw new ChatRequestException(415, "unsupported_document",
+                $"Supported document types: {string.Join(", ", RagDocumentTypes.Extensions)}.");
         if (filename.Length > 255 || filename.Any(char.IsControl))
             throw new ChatRequestException(400, "invalid_filename", "The filename is invalid.");
         if (file.Length == 0 || file.Length > options.Value.MaxDocumentBytes)
@@ -89,15 +86,18 @@ internal sealed class ChatDocuments(IOptions<ChatOptions> options, IWebHostEnvir
 
         using var content = new MemoryStream((int)file.Length);
         await file.CopyToAsync(content, token);
-        try
+        if (mediaType is "text/plain" or "text/markdown")
         {
-            var text = Utf8.GetString(content.GetBuffer(), 0, (int)content.Length);
-            if (text.Contains('\0') || string.IsNullOrWhiteSpace(text.TrimStart('\uFEFF')))
-                throw new DecoderFallbackException();
-        }
-        catch (DecoderFallbackException)
-        {
-            throw new ChatRequestException(400, "invalid_document", "The file must contain UTF-8 text.");
+            try
+            {
+                var text = Utf8.GetString(content.GetBuffer(), 0, (int)content.Length);
+                if (text.Contains('\0') || string.IsNullOrWhiteSpace(text.TrimStart('\uFEFF')))
+                    throw new DecoderFallbackException();
+            }
+            catch (DecoderFallbackException)
+            {
+                throw new ChatRequestException(400, "invalid_document", "The file must contain UTF-8 text.");
+            }
         }
 
         return await MutateAsync(async () =>

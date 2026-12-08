@@ -5,6 +5,7 @@ using Minio.DataModel.Args;
 using tms_backend.Catalogue.CollectiveAccess;
 using tms_backend.Catalogue.CollectiveAccess.Models;
 using tms_backend.Data.Entities;
+using tms_backend.MCPTools.RAG;
 
 namespace tms_backend.Chat;
 
@@ -43,7 +44,7 @@ internal sealed class ArchiveFiles(ItemClient catalogue, [FromKeyedServices("Rem
         if (filename.Length == 0) filename = Path.GetFileName(objectId.Replace('\\', '/'));
         if (filename.Length > 255 || filename.Any(char.IsControl))
             throw new ArchiveFileException("The Digital Object has an invalid filename.");
-        var mediaType = DigitalObject.DocumentMediaType(filename) ??
+        var mediaType = RagDocumentTypes.MediaTypeFor(filename) ??
             throw new ArchiveFileException("RAG supports text, PDF, DOCX, HTML, and XLSX files.");
 
         var key = $"{folder.TrimEnd('/')}/{objectId}";
