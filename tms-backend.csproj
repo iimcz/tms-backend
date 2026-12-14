@@ -5,6 +5,17 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>tms_backend</RootNamespace>
+    <AssemblyName>tms-backend</AssemblyName>
+
+    <!-- Self-contained deployment: no separate .NET runtime on the target machine.
+         RuntimeIdentifier is only set during publish (-r linux-x64) so local
+         `dotnet run` still uses the host RID. -->
+    <PublishSelfContained Condition="'$(RuntimeIdentifier)' != ''">true</PublishSelfContained>
+    <InvariantGlobalization>true</InvariantGlobalization>
+
+    <!-- Keep runtime state and packaging output out of the Web SDK's content globs
+         ("**/*.json" is content — without this, data/ would be published into the payload). -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);data/**;packaging/**;publish/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
@@ -30,5 +41,23 @@
     <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.2.0" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
   </ItemGroup>
+
+  <!-- Distribution packaging entry points. Run with `dotnet msbuild -t:PackageDeb` etc.;
+       each target shells out to the standalone packaging/build.sh. -->
+  <Target Name="PackagePublish">
+    <Exec Command="./packaging/build.sh publish" />
+  </Target>
+  <Target Name="PackageDeb">
+    <Exec Command="./packaging/build.sh deb" />
+  </Target>
+  <Target Name="PackageRpm">
+    <Exec Command="./packaging/build.sh rpm" />
+  </Target>
+  <Target Name="Package">
+    <Exec Command="./packaging/build.sh both" />
+  </Target>
+  <Target Name="PackageClean">
+    <Exec Command="./packaging/build.sh clean" />
+  </Target>
 
 </Project>

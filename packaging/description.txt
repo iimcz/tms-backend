@@ -1,0 +1,6 @@
+TMS Backend is the central management backend for the TMS game library system.
+It acts as the auth hub for all services (RSA-signed JWT access and refresh tokens
+with role claims, exposed JWKS endpoint) and orchestrates remote game machines
+(emulation stations) over gRPC: importing and deleting games and kiosks, health
+checks, and live state reads. It stores its state in an external PostgreSQL
+database and keeps runtime data (chat indexes, JWT signing key) on local disk.
