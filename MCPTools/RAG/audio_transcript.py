@@ -15,7 +15,7 @@ __all__ = ["transcribe_audio"]
 
 # Whisper model used for transcription: tiny, base, small, medium, large-v3, turbo.
 # "small" is the smallest model that handles Czech reasonably well.
-DEFAULT_WHISPER_MODEL = "tiny"
+DEFAULT_WHISPER_MODEL = "large-v3"
 
 _MODEL_CACHE: dict[str, whisper.Whisper] = {}
 
