@@ -16,6 +16,7 @@ from document_conversion import (
     convert_html_to_markdown,
     convert_pdf_to_markdown,
     convert_xlsx_to_markdown,
+    transcribe_audio,
 )
 
 OLLAMA_URL = os.environ.get("TMS_OLLAMA_URL", "http://192.168.22.54:11434/").rstrip("/")
@@ -24,16 +25,33 @@ CHROMA_DIR = os.environ.get("TMS_CHROMA_DIR", "chroma_db")
 PASSAGE_SIZE = 1200
 PASSAGE_OVERLAP = 200
 MAX_TEXT_CHARACTERS = 8_000_000
-MARKDOWN_CONVERTERS = {
+DOCUMENT_CONVERTERS = {
     "application/pdf": convert_pdf_to_markdown,
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document": convert_docx_to_markdown,
     "text/html": convert_html_to_markdown,
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": convert_xlsx_to_markdown,
+    "audio/mpeg": transcribe_audio,
+    "audio/wav": transcribe_audio,
+    "audio/x-wav": transcribe_audio,
+    "audio/mp4": transcribe_audio,
+    "audio/x-m4a": transcribe_audio,
+    "audio/aac": transcribe_audio,
+    "audio/flac": transcribe_audio,
+    "audio/ogg": transcribe_audio,
+    "audio/opus": transcribe_audio,
+    "audio/x-ms-wma": transcribe_audio,
+    "video/mp4": transcribe_audio,
+    "video/x-m4v": transcribe_audio,
+    "video/x-matroska": transcribe_audio,
+    "video/x-msvideo": transcribe_audio,
+    "video/quicktime": transcribe_audio,
+    "video/webm": transcribe_audio,
+    "video/mpeg": transcribe_audio,
 }
 
 
 def document_text(path, media_type):
-    converter = MARKDOWN_CONVERTERS.get(media_type)
+    converter = DOCUMENT_CONVERTERS.get(media_type)
     if converter is None:
         with path.open(encoding="utf-8-sig") as source:
             content = source.read(MAX_TEXT_CHARACTERS + 1)

@@ -6,3 +6,4 @@ openpyxl
 markdownify
 beautifulsoup4
 pypdf
+openai-whisper
