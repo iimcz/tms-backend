@@ -15,6 +15,7 @@ public sealed class CollectiveAccessGameCatalogue : IGameCatalogue
         _searchClient = searchClient;
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<GamePackage>> ListAsync(string? search = null, CancellationToken cancellationToken = default)
     {
         var caPackages = await _searchClient.GetGamePackages(search ?? "*", cancellationToken);

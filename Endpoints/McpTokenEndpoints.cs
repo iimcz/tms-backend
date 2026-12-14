@@ -9,8 +9,13 @@ using tms_backend.Data.Entities;
 
 namespace tms_backend.Endpoints;
 
+/// <summary>
+/// Manages the caller's personal MCP bearer tokens: list, create (the secret is returned exactly
+/// once in the response) and revoke. Requires the ChatUser policy.
+/// </summary>
 public static class McpTokenEndpoints
 {
+    /// <summary>Maps the <c>/api/mcp/tokens</c> CRUD group.</summary>
     public static IEndpointRouteBuilder MapMcpTokens(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/mcp/tokens").WithTags("MCP").RequireAuthorization(AppPolicies.ChatUser);

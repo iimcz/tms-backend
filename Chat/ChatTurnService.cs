@@ -4,6 +4,10 @@ using Microsoft.Extensions.Options;
 
 namespace tms_backend.Chat;
 
+/// <summary>
+/// Background worker that consumes queued turns: runs the model loop with tool calls (documents
+/// + CollectiveAccess), streams events to the turn, and prunes idle sessions every minute.
+/// </summary>
 internal sealed class ChatTurnService(ChatSessions sessions, IServiceScopeFactory scopes, ToolRegistry registry,
     IOptions<ChatOptions> options, ILogger<ChatTurnService> logger) : BackgroundService
 {

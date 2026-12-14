@@ -5,6 +5,10 @@ using Microsoft.Extensions.Options;
 
 namespace tms_backend.Catalogue.CollectiveAccess;
 
+/// <summary>
+/// Low-level CollectiveAccess GraphQL HTTP client for the chat/MCP tools: fixed endpoint paths,
+/// response size caps, and a guard that fails if the server echoes back auth material.
+/// </summary>
 internal sealed class CollectiveAccessGraphQLClient(IHttpClientFactory clients, CollectiveAccessAuth auth,
     IOptions<CollectiveAccessOptions> options)
 {
@@ -81,6 +85,7 @@ internal sealed class CollectiveAccessGraphQLClient(IHttpClientFactory clients, 
     }
 }
 
+/// <summary>Raw GraphQL HTTP reply; <see cref="Body"/> is null unless the response was JSON.</summary>
 internal sealed record GraphQLHttpReply(HttpStatusCode Status, string? Body)
 {
     public bool IsError => (int)Status is < 200 or >= 300;

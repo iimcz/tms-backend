@@ -11,6 +11,7 @@ namespace tms_backend.Endpoints;
 /// </summary>
 public static class AuthEndpoints
 {
+    /// <summary>Maps <c>POST /api/auth/login</c> and <c>POST /api/auth/refresh</c>, both anonymous.</summary>
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/auth").WithTags("Auth");
@@ -21,8 +22,10 @@ public static class AuthEndpoints
         return app;
     }
 
+    /// <summary>Login payload; an unknown user and a wrong password return the same 401.</summary>
     public sealed record LoginRequest(string UserName, string Password);
 
+    /// <summary>Refresh payload carrying the opaque refresh token from a previous login.</summary>
     public sealed record RefreshRequest(string RefreshToken);
 
     private static async Task<IResult> LoginAsync(

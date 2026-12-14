@@ -11,6 +11,7 @@ namespace tms_backend.Endpoints;
 /// </summary>
 public static class JwksEndpoints
 {
+    /// <summary>Maps the anonymous <c>GET /.well-known/jwks.json</c> endpoint.</summary>
     public static IEndpointRouteBuilder MapJwksEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet("/.well-known/jwks.json", GetJwks).AllowAnonymous();

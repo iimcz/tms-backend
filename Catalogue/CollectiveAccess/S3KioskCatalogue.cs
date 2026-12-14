@@ -6,6 +6,10 @@ using Minio.DataModel.Args;
 using System.Reactive.Threading.Tasks;
 using System.Reactive.Linq;
 
+/// <summary>
+/// Kiosk catalogue backed by the S3 kiosk folder: each <c>{id}.qcow2</c> object is one kiosk;
+/// the search term is used as an object-key prefix filter.
+/// </summary>
 class S3KioskCatalogue : IKioskCatalogue
 {
     private readonly IMinioClient _minioClient;

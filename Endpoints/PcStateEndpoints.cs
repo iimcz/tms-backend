@@ -18,6 +18,7 @@ public static class PcStateEndpoints
 {
     private static readonly TimeSpan PingTimeout = TimeSpan.FromSeconds(3);
 
+    /// <summary>Maps the admin-only per-PC views: <c>GET /api/pcs/health</c>, <c>/{deviceId}/games</c>, <c>/{deviceId}/kiosks</c>.</summary>
     public static IEndpointRouteBuilder MapPcStateEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/pcs").WithTags("Remote PCs");
@@ -30,10 +31,13 @@ public static class PcStateEndpoints
         return app;
     }
 
+    /// <summary>Liveness of one PC from a parallel ping; <see cref="LatencyMs"/> is null when offline.</summary>
     public sealed record PcHealthDto(string DeviceId, bool Online, int? LatencyMs);
 
+    /// <summary>Download/install state of a package as reported by the PC.</summary>
     public sealed record PackageStateDto(string Kind, int? ProgressPercent);
 
+    /// <summary>One game on a PC; <see cref="GameJson"/> is the verbatim wire format baked on the machine.</summary>
     public sealed record PcGameDto(string? Id, string? Name, string GameJson, PackageStateDto State);
 
     public sealed record PcKioskDto(string Id, PackageStateDto State);

@@ -27,6 +27,7 @@ public abstract class BaseCollectiveAccessClient
         _baseUrl = options.Value.BaseUrl;
     }
 
+    /// <summary>POSTs a GraphQL request with a fresh JWT injected into the variables; throws on HTTP or GraphQL errors.</summary>
     protected async Task<GraphQLResponse<TOutData>> PostAuthenticatedAsync<TInVars, TOutData>(
         string endpoint,
         GraphQLRequest<TInVars> request,

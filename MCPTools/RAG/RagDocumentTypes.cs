@@ -1,5 +1,6 @@
 namespace tms_backend.MCPTools.RAG;
 
+/// <summary>The document types accepted for chat uploads/archive indexing, mapped to media types.</summary>
 internal static class RagDocumentTypes
 {
     // Keep the media types aligned with the converters and UTF-8 fallback in rag.py.

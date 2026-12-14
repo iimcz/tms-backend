@@ -6,8 +6,10 @@ using tms_backend.Data.Entities;
 
 namespace tms_backend.Endpoints;
 
+/// <summary>Admin housekeeping for user uploads: list all uploads across users and force-delete one.</summary>
 internal static class UploadAdminEndpoints
 {
+    /// <summary>Maps the admin-only <c>/api/admin/uploads</c> list/delete endpoints.</summary>
     public static void MapUploadAdmin(this IEndpointRouteBuilder app)
     {
         var endpoints = app.MapGroup("/api/admin/uploads").WithTags("Chat").RequireAuthorization(AppPolicies.Administrator);

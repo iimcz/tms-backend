@@ -4,6 +4,10 @@ using tms_backend.Catalogue.CollectiveAccess;
 
 namespace tms_backend.Chat;
 
+/// <summary>
+/// MCP/chat tools exposing read-only CollectiveAccess access: schema discovery and arbitrary
+/// validated queries (mutations, the <c>jwt</c> argument and introspection are rejected).
+/// </summary>
 internal sealed class CollectiveAccessTools(CollectiveAccessGraphQLClient client)
 {
     public const string Scope = "archive:read";

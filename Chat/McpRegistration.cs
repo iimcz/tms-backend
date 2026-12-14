@@ -8,6 +8,7 @@ using tms_backend.Endpoints;
 
 namespace tms_backend.Chat;
 
+/// <summary>Wires the MCP server endpoint (<c>/mcp</c>, stateless HTTP, McpBearer policy) onto the shared tool registry.</summary>
 internal static class McpRegistration
 {
     private const string PolicyName = "McpPersonalToken";

@@ -16,6 +16,7 @@ internal sealed record ToolResult(ToolReply? Document = null, string? Text = nul
     public static ToolResult Error(string message) => new(Text: message, Failed: true);
 }
 
+/// <summary>Routes tool listing/calls to the document and CollectiveAccess tools based on the caller's scopes.</summary>
 internal sealed class ToolRegistry(DocumentTools documents, CollectiveAccessTools catalogue)
 {
     public IEnumerable<ToolDefinition> List(ToolCaller caller) => documents.List(caller)

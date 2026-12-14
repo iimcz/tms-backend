@@ -5,10 +5,15 @@ using tms_backend.Catalogue.CollectiveAccess.Models;
 
 namespace tms_backend.Chat;
 
+/// <summary>One node of the archive resource tree served to the chat UI; digital objects are the selectable leaves.</summary>
 internal sealed record ResourceNode(string Kind, string Id, string Label, bool HasChildren, bool Selectable,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string[]? Path = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string[]? LeafKeys = null);
 
+/// <summary>
+/// Builds the CollectiveAccess archive hierarchy (works → versions/paratexts → digital objects)
+/// as a lazily loaded, 5-minute-cached snapshot for resource selection in chat.
+/// </summary>
 internal sealed class ArchiveResourceTree(SearchClient searchClient, ItemClient itemClient, IHostApplicationLifetime lifetime)
 {
     private readonly object _gate = new();

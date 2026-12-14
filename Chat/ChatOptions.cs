@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace tms_backend.Chat;
 
+/// <summary>Chat assistant settings, bound from the <c>Chat</c> configuration section; all limits are validated.</summary>
 public sealed class ChatOptions
 {
     public const string SectionName = "Chat";

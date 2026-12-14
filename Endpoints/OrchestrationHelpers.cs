@@ -13,6 +13,7 @@ namespace tms_backend.Endpoints;
 /// </summary>
 internal static class OrchestrationHelpers
 {
+    /// <summary>Resolves a PC by device ID, normalized (trimmed, lower-invariant).</summary>
     public static async Task<RemotePc?> FindPcAsync(
         AppDbContext dbContext, string deviceId, CancellationToken cancellationToken)
     {
@@ -22,6 +23,7 @@ internal static class OrchestrationHelpers
             .SingleOrDefaultAsync(pc => pc.DeviceId == normalized, cancellationToken);
     }
 
+    /// <summary>Finds a game package by ID (case-insensitive) by scanning the full catalogue.</summary>
     public static async Task<GamePackage?> FindGameAsync(
         IGameCatalogue gameCatalogue, string gameId, CancellationToken cancellationToken)
     {
@@ -29,6 +31,7 @@ internal static class OrchestrationHelpers
         return games.FirstOrDefault(g => string.Equals(g.Id, gameId, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>Finds a kiosk by ID (case-insensitive) by scanning the full catalogue.</summary>
     public static async Task<Catalogue.Kiosk?> FindKioskAsync(
         IKioskCatalogue kioskCatalogue, string kioskId, CancellationToken cancellationToken)
     {
@@ -36,6 +39,7 @@ internal static class OrchestrationHelpers
         return kiosks.FirstOrDefault(k => string.Equals(k.Id, kioskId, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>Trims, lower-invariants and de-duplicates device IDs.</summary>
     public static List<string> NormalizeDeviceIds(IEnumerable<string>? deviceIds) =>
         deviceIds?
             .Where(id => !string.IsNullOrWhiteSpace(id))
@@ -43,6 +47,7 @@ internal static class OrchestrationHelpers
             .Distinct()
             .ToList() ?? [];
 
+    /// <summary>Trims and de-duplicates role names (case-insensitive).</summary>
     public static List<string> NormalizeRoles(IEnumerable<string>? roles) =>
         roles?
             .Where(role => !string.IsNullOrWhiteSpace(role))
@@ -50,6 +55,7 @@ internal static class OrchestrationHelpers
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList() ?? [];
 
+    /// <summary>Shared 502 response for a registered PC that did not answer the gRPC call.</summary>
     public static IResult Unreachable(string deviceId, RpcException ex) =>
         Results.Json(new { message = $"PC '{deviceId}' is unreachable: {ex.Status.Detail}" },
             statusCode: StatusCodes.Status502BadGateway);

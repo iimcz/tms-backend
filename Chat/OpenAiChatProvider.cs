@@ -12,12 +12,15 @@ internal sealed record ModelToolCall(string Id, string Name, string Arguments);
 internal sealed record ModelUsage(int PromptTokens, int CompletionTokens);
 internal sealed record ModelReply(string Text, ModelToolCall[] Calls, ModelUsage? Usage);
 
+/// <summary>Chat model completion with streaming text deltas and tool-call support.</summary>
 internal interface IChatProvider
 {
+    /// <summary>Runs one completion round; <paramref name="onText"/> receives streamed text deltas.</summary>
     Task<ModelReply> CompleteAsync(IReadOnlyList<ModelMessage> messages, ToolDefinition[] tools,
         Action<string> onText, CancellationToken token);
 }
 
+/// <summary>Talks to an OpenAI-compatible endpoint (Ollama) over SSE, reassembling streamed tool calls.</summary>
 internal sealed class OpenAiChatProvider(HttpClient http, IOptions<ChatOptions> options) : IChatProvider
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);

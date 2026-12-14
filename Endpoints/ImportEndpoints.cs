@@ -19,6 +19,7 @@ namespace tms_backend.Endpoints;
 /// </summary>
 public static class ImportEndpoints
 {
+    /// <summary>Maps the admin-only fan-out groups: <c>/api/games</c>, <c>/api/kiosks</c>, and <c>POST /api/pcs/{deviceId}/copy</c>.</summary>
     public static IEndpointRouteBuilder MapImportEndpoints(this IEndpointRouteBuilder app)
     {
         var games = app.MapGroup("/api/games").WithTags("Games");
@@ -38,10 +39,13 @@ public static class ImportEndpoints
         return app;
     }
 
+    /// <summary>Per-PC outcome of a fan-out action; <see cref="Error"/> is null on success.</summary>
     public sealed record FanOutResultDto(string DeviceId, bool Success, string? Error);
 
+    /// <summary>Per-target outcome of a copy-from-PC, including how many entries were imported.</summary>
     public sealed record CopyResultDto(string DeviceId, bool Success, int GamesImported, int KiosksImported, string? Error);
 
+    /// <summary>Import fan-out request; null <see cref="DeviceIds"/> targets every registered PC. <see cref="AllowedRoles"/> is baked into the package on the machines.</summary>
     public sealed record ImportGamesRequest(IReadOnlyList<string>? DeviceIds, string? GameId, IReadOnlyList<string>? AllowedRoles);
 
     public sealed record DeleteGamesRequest(IReadOnlyList<string>? DeviceIds, string? GameId);
@@ -50,6 +54,7 @@ public static class ImportEndpoints
 
     public sealed record DeleteKiosksRequest(IReadOnlyList<string>? DeviceIds, string? KioskId);
 
+    /// <summary>Copy request; null <see cref="TargetDeviceIds"/> targets every other registered PC.</summary>
     public sealed record CopyPcRequest(IReadOnlyList<string>? TargetDeviceIds);
 
     private static async Task<IResult> ImportGameAsync(

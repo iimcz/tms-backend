@@ -12,6 +12,13 @@ using tms_backend.Data.Entities;
 
 namespace tms_backend.Auth;
 
+/// <summary>
+/// Authenticates MCP clients with personal tokens (<c>tms_...</c> bearer secrets). Only the
+/// SHA-256 hash of a token is stored; tokens are limited to Administrator/Researcher users and
+/// carry the scopes granted at creation. Requires HTTPS — the app sits behind nginx, so
+/// <see cref="HttpRequest.IsHttps"/> reflects the forwarded <c>X-Forwarded-Proto</c>; JWT
+/// login/refresh have no equivalent in-code check.
+/// </summary>
 internal sealed class McpBearerHandler(IOptionsMonitor<AuthenticationSchemeOptions> options,
     ILoggerFactory logger, UrlEncoder encoder, AppDbContext database, UserManager<ApplicationUser> users)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)

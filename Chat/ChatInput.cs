@@ -5,6 +5,10 @@ using System.Text.Json;
 
 namespace tms_backend.Chat;
 
+/// <summary>
+/// A validated chat turn: autonomy level, message history, and the CollectiveAccess digital
+/// object IDs selected for this turn.
+/// </summary>
 internal sealed record ChatInput(string AutonomyLevel, ModelMessage[] Messages, int[] ArchiveObjectIds)
 {
     private const int MaxText = 24_000;

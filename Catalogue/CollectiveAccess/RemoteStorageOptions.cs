@@ -2,6 +2,10 @@ using System.ComponentModel.DataAnnotations;
 
 namespace tms_backend.Catalogue.CollectiveAccess;
 
+/// <summary>
+/// S3-compatible remote storage settings (MinIO), bound from the <c>RemoteStorageOptions</c>
+/// section. Folder names are the object-key prefixes inside <see cref="DigitalObjectBucket"/>.
+/// </summary>
 public sealed class RemoteStorageOptions
 {
     public const string SectionName = "RemoteStorageOptions";

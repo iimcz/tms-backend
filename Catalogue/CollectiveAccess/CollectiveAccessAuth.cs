@@ -41,6 +41,7 @@ public sealed class CollectiveAccessAuth
         _tokenTimeStamp = DateTime.Now - _tokenValidity;
     }
 
+    /// <summary>Returns a cached JWT, logging in again when it is older than <c>TokenValidity</c>; the refresh is serialized.</summary>
     public async Task<string> GetValidTokenAsync(CancellationToken cancellationToken = default)
     {
         // Use a semaphore so that we don't try to refresh a token multiple times in parallel.

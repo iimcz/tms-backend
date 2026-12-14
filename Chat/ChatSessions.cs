@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 
 namespace tms_backend.Chat;
 
+/// <summary>A resource selected for a chat turn (archive node); digital objects map to archive object IDs.</summary>
 internal sealed record ChatResource(string Kind, string Id, string Label, string[] Path, bool IncludeDescendants)
 {
     public const string DigitalObjectKind = "digitalObject";
@@ -22,6 +23,7 @@ internal sealed record ItemStatus(string Key, string Status, string? Error);
 internal sealed record TurnJob(ChatSession Session, ChatTurn Turn, ChatInput Input);
 internal sealed record ChatEvent(string Name, string Data);
 
+/// <summary>In-memory chat session for one user + conversation, holding turns and selected resources.</summary>
 internal sealed class ChatSession(Guid ownerId, Guid conversationId)
 {
     public Guid Id { get; } = Guid.NewGuid();
@@ -33,6 +35,10 @@ internal sealed class ChatSession(Guid ownerId, Guid conversationId)
     public Dictionary<string, ChatResource> Resources { get; } = [];
 }
 
+/// <summary>
+/// One turn's event stream: published events are buffered for SSE replay, with idempotency via
+/// <see cref="Fingerprint"/> and an event/character budget.
+/// </summary>
 internal sealed class ChatTurn(string fingerprint)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -96,6 +102,10 @@ internal sealed class ChatTurn(string fingerprint)
     }
 }
 
+/// <summary>
+/// In-memory store of chat sessions plus the bounded turn queue. Sessions are reused per
+/// user+conversation, pruned when idle, and capped by <c>Chat:MaxSessions</c>.
+/// </summary>
 internal sealed class ChatSessions(IOptions<ChatOptions> options)
 {
     private readonly object _gate = new();

@@ -11,6 +11,7 @@ namespace tms_backend.Endpoints;
 /// </summary>
 public static class UserEndpoints
 {
+    /// <summary>Maps the admin-only <c>/api/users</c> CRUD + role endpoints and <c>GET /api/roles</c>.</summary>
     public static IEndpointRouteBuilder MapUserEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/users").WithTags("Users");
@@ -31,12 +32,16 @@ public static class UserEndpoints
         return app;
     }
 
+    /// <summary>Create payload; at least one existing role is required.</summary>
     public sealed record CreateUserRequest(string UserName, string Password, string? Email, IEnumerable<string>? Roles);
 
+    /// <summary>Update payload; null fields are left unchanged, a non-empty password replaces the old one.</summary>
     public sealed record UpdateUserRequest(string? UserName, string? Email, string? Password);
 
+    /// <summary>Full role replacement; at least one existing role is required.</summary>
     public sealed record SetUserRolesRequest(IEnumerable<string>? Roles);
 
+    /// <summary>Public view of a user with their roles.</summary>
     public sealed record UserDto(
         Guid Id,
         string UserName,

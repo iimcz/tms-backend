@@ -9,6 +9,11 @@ internal sealed record RagPassage(Guid DocumentId, string Origin, int Start, str
 internal sealed record RagResponse(RagPassage[] Passages, int Indexed);
 internal sealed record RagIndexDocument(Guid DocumentId, string Origin, string Path, string MediaType);
 
+/// <summary>
+/// Runs the Python RAG worker (<c>MCPTools/RAG/rag.py</c>) as a subprocess against Chroma indexes
+/// under the data directory. Index operations are serialized; rebuilds build a new generation and
+/// swap the active pointer only after a successful commit.
+/// </summary>
 internal sealed class RagWorker(IOptions<ChatOptions> options, IWebHostEnvironment environment,
     ILogger<RagWorker> logger)
 {

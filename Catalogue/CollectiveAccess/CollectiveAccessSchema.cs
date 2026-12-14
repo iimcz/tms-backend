@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 
 namespace tms_backend.Catalogue.CollectiveAccess;
 
+/// <summary>Introspects the CollectiveAccess GraphQL schema and compacts it into a model-facing JSON shape (jwt args stripped).</summary>
 internal static class CollectiveAccessSchema
 {
     public const string IntrospectionQuery = """

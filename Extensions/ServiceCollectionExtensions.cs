@@ -9,6 +9,7 @@ using tms_backend.Data.Entities;
 
 namespace tms_backend.Extensions;
 
+/// <summary>Composition-root DI extensions.</summary>
 public static class ServiceCollectionExtensions
 {
     /// <summary>

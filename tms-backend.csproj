@@ -23,6 +23,20 @@
     <None Update="MCPTools\RAG\*.py" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- DocsPdf target: generates documentation/output/tms-backend-docs.pdf from the C# sources
+       via doxygen (config: documentation/Doxyfile, all paths relative). Requires doxygen plus a
+       LaTeX toolchain (texlive-latex-base/recommended/extra). -->
+  <Target Name="DocsPdf">
+    <PropertyGroup>
+      <DocsDir>$(MSBuildProjectDirectory)/documentation</DocsDir>
+      <DoxygenLatexDir>$(DocsDir)/output/latex</DoxygenLatexDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(DocsDir)/output" />
+    <Exec Command="doxygen Doxyfile" WorkingDirectory="$(DocsDir)" />
+    <Exec Command="make -C &quot;$(DoxygenLatexDir)&quot; pdf" />
+    <Copy SourceFiles="$(DoxygenLatexDir)/refman.pdf" DestinationFiles="$(DocsDir)/output/tms-backend-docs.pdf" />
+  </Target>
+
   <ItemGroup>
     <PackageReference Include="Google.Protobuf" Version="3.36.2" />
     <PackageReference Include="Grpc.Net.Client" Version="2.84.0" />

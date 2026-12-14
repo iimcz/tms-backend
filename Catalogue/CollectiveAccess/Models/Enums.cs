@@ -1,5 +1,6 @@
 namespace tms_backend.Catalogue.CollectiveAccess.Models;
 
+/// <summary>Well-known CollectiveAccess bundle codes used by the clients.</summary>
 public static class BundleCodes
 {
     public const string OccurrenceLabel = "ca_occurrences.preferred_labels";
@@ -30,6 +31,7 @@ public static class BundleCodes
     public static readonly string ObjectRepoObjectId = "ca_objects.fedora_url";
 }
 
+/// <summary>CollectiveAccess table names used in queries.</summary>
 public static class Tables
 {
     public static readonly string Objects = "ca_objects";
@@ -38,6 +40,7 @@ public static class Tables
     public const string ObjectOccurrenceRelationships = "ca_objects_x_occurrences";
 }
 
+/// <summary>CollectiveAccess occurrence type names (digital objects, works, ...).</summary>
 public static class Types
 {
     public static readonly string DigitalObject = "digital_object";

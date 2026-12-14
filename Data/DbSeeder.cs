@@ -5,6 +5,7 @@ using tms_backend.Data.Entities;
 
 namespace tms_backend.Data;
 
+/// <summary>Bootstrap admin credentials, bound from the <c>Seed</c> configuration section. Both empty means no admin is seeded.</summary>
 public sealed class SeedOptions
 {
     public const string SectionName = "Seed";
@@ -20,6 +21,7 @@ public sealed class SeedOptions
 /// </summary>
 public static class DbSeeder
 {
+    /// <summary>Creates the well-known roles (idempotent) and, when configured, the bootstrap admin user.</summary>
     public static async Task SeedAsync(IServiceProvider services)
     {
         var roleManager = services.GetRequiredService<RoleManager<ApplicationRole>>();

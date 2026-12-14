@@ -4,6 +4,7 @@ namespace tms_backend.Chat;
 
 internal static class ChatRegistration
 {
+    /// <summary>Registers chat options, the chat provider, session/document/archive services, tool registry and the two background workers.</summary>
     public static IServiceCollection AddTmsChat(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptionsWithValidateOnStart<ChatOptions>()

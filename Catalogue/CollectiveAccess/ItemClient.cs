@@ -27,6 +27,7 @@ public sealed class ItemClient : BaseCollectiveAccessClient
     {
     }
 
+    /// <summary>Fetches one object with the bundles needed for package URL minting.</summary>
     public async Task<Models.GamePackage> GetGamePackage(int id, CancellationToken cancellationToken = default)
     {
         var request = new GraphQLRequest<GetArgs>()

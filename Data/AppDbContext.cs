@@ -4,14 +4,25 @@ using tms_backend.Data.Entities;
 
 namespace tms_backend.Data;
 
+/// <summary>
+/// EF Core context for the TMS backend: ASP.NET Identity (Guid keys) plus the app's own sets.
+/// Indexes and column limits live in <see cref="OnModelCreating"/>.
+/// </summary>
 public class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>(options)
 {
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
+    /// <summary>Registered game machines; the source IP captured at registration drives gRPC dialing.</summary>
     public DbSet<RemotePc> RemotePcs => Set<RemotePc>();
+
+    /// <summary>Chat documents (archive digital objects and user uploads) with their indexing state.</summary>
     public DbSet<ChatDocument> ChatDocuments => Set<ChatDocument>();
+
+    /// <summary>Conversations a user has closed; closed conversations reject new sessions/turns.</summary>
     public DbSet<ClosedChatConversation> ClosedChatConversations => Set<ClosedChatConversation>();
+
+    /// <summary>Personal MCP bearer tokens; only the SHA-256 hash of the secret is stored.</summary>
     public DbSet<McpPersonalToken> McpPersonalTokens => Set<McpPersonalToken>();
 
     protected override void OnModelCreating(ModelBuilder builder)

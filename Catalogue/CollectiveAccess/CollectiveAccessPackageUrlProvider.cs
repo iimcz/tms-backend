@@ -26,6 +26,7 @@ public sealed class CollectiveAccessPackageUrlProvider : IPackageUrlProvider
         _logger = logger;
     }
 
+    /// <summary>Presigned URL for the kiosk's <c>.qcow2</c> image; throws when the object is missing.</summary>
     public async Task<string> GetKioskUrlAsync(Kiosk kiosk, CancellationToken cancellationToken = default)
     {
         var objectId = $"{_options.Value.KioskFolder}/{kiosk.Id}.qcow2";
@@ -43,6 +44,7 @@ public sealed class CollectiveAccessPackageUrlProvider : IPackageUrlProvider
         return await _minioClient.PresignedGetObjectAsync(args);
     }
 
+    /// <summary>Presigned URL for the package's playable object in S3, resolved via CollectiveAccess metadata.</summary>
     public async Task<string> GetPackageUrlAsync(GamePackage package, CancellationToken cancellationToken = default)
     {
         // HACK: this is a current workaround since CA uses integer ids. In the future, when packages are collected from the archive, they might have string IDs.

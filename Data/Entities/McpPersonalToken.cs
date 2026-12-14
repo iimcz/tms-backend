@@ -1,5 +1,9 @@
 namespace tms_backend.Data.Entities;
 
+/// <summary>
+/// A personal bearer token for MCP clients (<c>tms_...</c> secret, shown once at creation).
+/// Only <see cref="SecretHash"/> is persisted; <see cref="Scopes"/> gate which tools the token may call.
+/// </summary>
 public sealed class McpPersonalToken
 {
     public Guid Id { get; init; }

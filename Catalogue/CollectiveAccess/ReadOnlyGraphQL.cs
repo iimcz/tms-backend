@@ -2,6 +2,11 @@ using System.Text.RegularExpressions;
 
 namespace tms_backend.Catalogue.CollectiveAccess;
 
+/// <summary>
+/// Validates that a GraphQL query is a single read-only document: no mutations/subscriptions,
+/// no introspection fields, no <c>jwt</c> argument (TMS supplies auth), with size/nesting limits.
+/// Also returns the parsed selection tree for citation extraction.
+/// </summary>
 internal sealed partial class ReadOnlyGraphQL(string query)
 {
     public const int MaxQueryLength = 16_384;

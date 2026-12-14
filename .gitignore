@@ -441,3 +441,5 @@ packaging/dist/
 
 # Local runtime data
 data/
+# Doxygen code documentation output
+documentation/

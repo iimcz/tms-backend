@@ -8,6 +8,11 @@ using tms_backend.MCPTools.RAG;
 
 namespace tms_backend.Chat;
 
+/// <summary>
+/// Stores and queues chat documents: resolves on-disk paths under the data directory, accepts
+/// uploads atomically (staging file + move), and enforces the stored-document capacity. All
+/// mutations that touch the queue run under <see cref="MutateAsync"/>.
+/// </summary>
 internal sealed class ChatDocuments(IOptions<ChatOptions> options, IWebHostEnvironment environment)
 {
     private static readonly UTF8Encoding Utf8 = new(false, true);
@@ -143,6 +148,10 @@ internal sealed class ChatDocuments(IOptions<ChatOptions> options, IWebHostEnvir
     }
 }
 
+/// <summary>
+/// Background worker that drains the document queue (archive downloads + RAG indexing, oldest
+/// first) and physically removes soft-deleted documents, rebuilding the index before publish.
+/// </summary>
 internal sealed class DocumentIndexingService(IServiceScopeFactory scopeFactory, RagWorker rag,
     ChatDocuments files, ArchiveFiles archive, ILogger<DocumentIndexingService> logger) : BackgroundService
 {

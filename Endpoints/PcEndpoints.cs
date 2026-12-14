@@ -11,6 +11,7 @@ using tms_backend.Grpc;
 
 namespace tms_backend.Endpoints;
 
+/// <summary>Configuration for machine registration, bound from the <c>PcRegistration</c> section.</summary>
 public sealed class PcRegistrationOptions
 {
     public const string SectionName = "PcRegistration";
@@ -28,6 +29,7 @@ public sealed class PcRegistrationOptions
 /// </summary>
 public static class PcEndpoints
 {
+    /// <summary>Maps <c>POST /api/pcs/register</c> (anonymous, shared-secret) plus the admin-only list/delete endpoints.</summary>
     public static IEndpointRouteBuilder MapPcEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/pcs").WithTags("Remote PCs");
@@ -41,8 +43,10 @@ public static class PcEndpoints
         return app;
     }
 
+    /// <summary>Registration payload from the machine; only the device ID is taken from it — the IP comes from the connection.</summary>
     public sealed record RegisterPcRequest(string? DeviceId);
 
+    /// <summary>Public view of a registered PC.</summary>
     public sealed record RemotePcDto(Guid Id, string DeviceId, string RegisteredIp, DateTimeOffset RegisteredAt);
 
     private static async Task<IResult> RegisterAsync(

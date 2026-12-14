@@ -12,11 +12,13 @@ public class ApplicationUser : IdentityUser<Guid>
 {
     public DateTimeOffset CreatedAt { get; set; }
 
+    /// <summary>Updated on successful login; used for auditing, not for any auth decision.</summary>
     public DateTimeOffset? LastLoginAt { get; set; }
 
     public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
 }
 
+/// <summary>An ASP.NET Identity role with a creation timestamp; the well-known names live in <see cref="Auth.AppRoles"/>.</summary>
 public class ApplicationRole : IdentityRole<Guid>
 {
     public DateTimeOffset CreatedAt { get; set; }

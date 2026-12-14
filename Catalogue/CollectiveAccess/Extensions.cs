@@ -8,8 +8,10 @@ using MinioOptions = Minio.AspNetCore.MinioOptions;
 
 namespace tms_backend.Catalogue.CollectiveAccess;
 
+/// <summary>Typed accessors for CollectiveAccess bundle values.</summary>
 public static class BundleExtensions
 {
+    /// <summary>First value of the bundle, or empty string when absent.</summary>
     public static string GetOptionalBundleValue(this IList<Bundle> bundles, string bundleCode)
     {
         return bundles?.FirstOrDefault(b => b.Code == bundleCode)?.Values?.FirstOrDefault()?.Value ?? string.Empty;
@@ -98,6 +100,7 @@ public static class MinioServiceCollectionExtensions
 
 public static class WebApplicationBuilderExtensions
 {
+    /// <summary>Registers CollectiveAccess options, GraphQL/search/item clients, the keyed MinIO client and the catalogue implementations.</summary>
     public static void UseCollectiveAccessServices(this WebApplicationBuilder builder)
     {
         // CollectiveAccess configuration

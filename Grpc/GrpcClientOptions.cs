@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace tms_backend.Grpc;
 
+/// <summary>gRPC client settings, bound from the <c>Grpc</c> configuration section.</summary>
 public sealed class GrpcClientOptions
 {
     public const string SectionName = "Grpc";

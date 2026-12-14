@@ -13,8 +13,13 @@ using tms_backend.MCPTools.RAG;
 
 namespace tms_backend.Endpoints;
 
+/// <summary>
+/// Chat assistant API (ChatUser policy): model info, archive resource tree, session/turn
+/// lifecycle, document upload/download, and the SSE event stream per turn.
+/// </summary>
 internal static class ChatEndpoints
 {
+    /// <summary>Maps the <c>/api/chat</c> group; <see cref="ChatRequestException"/> is translated to its status/code here.</summary>
     public static IEndpointRouteBuilder MapChat(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/chat").WithTags("Chat").RequireAuthorization(AppPolicies.ChatUser);

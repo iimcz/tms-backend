@@ -33,6 +33,11 @@ public interface ITokenService
     Task<TokenPair?> TryRefreshAsync(string refreshToken, CancellationToken cancellationToken = default);
 }
 
+/// <summary>
+/// Issues RS256-signed access tokens and opaque refresh tokens. Refresh tokens are stored only
+/// as SHA-256 hashes, rotated on every refresh, and replay of a revoked token revokes all of the
+/// user's remaining tokens (assumed compromise).
+/// </summary>
 public sealed class TokenService(
     AppDbContext dbContext,
     UserManager<ApplicationUser> userManager,
@@ -41,6 +46,7 @@ public sealed class TokenService(
 {
     private readonly JwtOptions _jwt = jwtOptions.Value;
 
+    /// <inheritdoc />
     public async Task<TokenPair> IssueTokenPairAsync(ApplicationUser user, CancellationToken cancellationToken = default)
     {
         // Cleanup old tokens
@@ -54,6 +60,7 @@ public sealed class TokenService(
         return new TokenPair(accessToken, accessTokenExpiresAt, refreshToken, refreshTokenExpiresAt);
     }
 
+    /// <inheritdoc />
     public async Task<TokenPair?> TryRefreshAsync(string refreshToken, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(refreshToken))

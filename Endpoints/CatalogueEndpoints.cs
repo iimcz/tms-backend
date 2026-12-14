@@ -9,6 +9,7 @@ namespace tms_backend.Endpoints;
 /// </summary>
 public static class CatalogueEndpoints
 {
+    /// <summary>Maps <c>GET /api/catalogue/games</c> and <c>GET /api/catalogue/kiosks</c> (admin-only).</summary>
     public static IEndpointRouteBuilder MapCatalogueEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/catalogue").WithTags("Catalogue");

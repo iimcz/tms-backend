@@ -13,6 +13,10 @@ internal sealed record DocumentReference(Guid DocumentId, string Title, string O
 internal sealed record ToolReply(string Message, DocumentHit[] Passages, DocumentReference[]? Documents = null,
     bool IsError = false, bool NeedsSelection = false);
 
+/// <summary>
+/// MCP/chat tools over the RAG document store: semantic passage search and direct reads.
+/// Uploads from other conversations are only visible when explicitly requested.
+/// </summary>
 internal sealed class DocumentTools(RagWorker rag, IServiceScopeFactory scopes, IOptions<ChatOptions> options)
 {
     public const string DocumentScope = "documents:read";

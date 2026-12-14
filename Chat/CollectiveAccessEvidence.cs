@@ -3,6 +3,7 @@ using tms_backend.Catalogue.CollectiveAccess;
 
 namespace tms_backend.Chat;
 
+/// <summary>Extracts cited CollectiveAccess record IDs from a GraphQL response, matched against the query's selections.</summary>
 internal static class CollectiveAccessEvidence
 {
     public static int?[] Read(CatalogueQuery query, string body)

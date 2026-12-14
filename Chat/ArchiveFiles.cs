@@ -9,8 +9,10 @@ using tms_backend.MCPTools.RAG;
 
 namespace tms_backend.Chat;
 
+/// <summary>Failure downloading or validating an archive digital object; the message is user-safe.</summary>
 internal sealed class ArchiveFileException(string message) : Exception(message);
 
+/// <summary>Downloads CollectiveAccess digital objects from S3 into the local chat data directory.</summary>
 internal sealed class ArchiveFiles(ItemClient catalogue, [FromKeyedServices("RemoteStorage")] IMinioClient minio,
     IOptions<RemoteStorageOptions> storage, IOptions<ChatOptions> options, ChatDocuments files)
 {

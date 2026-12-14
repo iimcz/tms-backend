@@ -17,6 +17,7 @@ public sealed class GrpcChannelFactory(IOptions<GrpcClientOptions> options) : ID
 {
     private readonly ConcurrentDictionary<string, GrpcChannel> _channels = new();
 
+    /// <summary>Returns the cached channel for the PC's device ID, creating it on first use.</summary>
     public GrpcChannel GetChannel(RemotePc pc) =>
         _channels.GetOrAdd(pc.DeviceId, _ => CreateChannel(pc.RegisteredIp, options.Value.AgentPort));
 
@@ -33,6 +34,7 @@ public sealed class GrpcChannelFactory(IOptions<GrpcClientOptions> options) : ID
         // UriBuilder brackets IPv6 literals correctly.
         GrpcChannel.ForAddress(new UriBuilder("http", ip.ToString(), port).Uri);
 
+    /// <summary>Disposes all cached channels.</summary>
     public void Dispose()
     {
         foreach (var channel in _channels.Values)

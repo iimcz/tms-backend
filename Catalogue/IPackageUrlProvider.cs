@@ -7,8 +7,10 @@ namespace tms_backend.Catalogue;
 /// </summary>
 public interface IPackageUrlProvider
 {
+    /// <summary>Mints a presigned download URL for the given game package.</summary>
     Task<string> GetPackageUrlAsync(GamePackage package, CancellationToken cancellationToken = default);
 
+    /// <summary>Mints a presigned download URL for the given kiosk disk image.</summary>
     Task<string> GetKioskUrlAsync(Kiosk kiosk, CancellationToken cancellationToken = default);
 }
 

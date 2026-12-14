@@ -29,6 +29,7 @@ public sealed class SearchClient : BaseCollectiveAccessClient
     {
     }
 
+    /// <summary>Searches digital objects and keeps only playable ones.</summary>
     public async Task<IList<Models.GamePackage>> GetGamePackages(string? searchTerm = null, CancellationToken cancellationToken = default)
     {
         var records = await SearchAsync<Models.GamePackage>(searchTerm, Tables.Objects, Types.DigitalObject,
